@@ -1,0 +1,183 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace Blooddeep.Combat
+{
+    public sealed class CombatManager : MonoBehaviour
+    {
+        [SerializeField] private CombatSettings settings = new CombatSettings();
+        [SerializeField] private bool allowRematch = true;
+        [SerializeField] private CombatStage stage = new CombatStage();
+        public CombatStage Stage => stage;
+
+        public CombatSession Battle { get; private set; }
+        public event Action<CombatSession> BattleEnded;
+        public event Action<AttackPattern> SweepStarted;
+
+        [SerializeField] private CombatHud hud = null;
+        private InputAction defence;
+        private Defence? pendingKey;
+        private double pressedAt;
+        private double lastUpdate;
+        private bool focused = true;
+        private bool potionSelected;
+        private string notice;
+        private int? initialHealth;
+
+        private void Awake()
+        {
+            defence = new InputAction("React", InputActionType.PassThrough);
+            defence.AddBinding("<Keyboard>/e");
+            defence.AddBinding("<Keyboard>/q");
+            defence.performed += RecordPress;
+        }
+
+        private void OnEnable()
+        {
+            if (!hud)
+            {
+                Debug.LogError("Assign the Canvas's CombatHud to CombatManager.", this);
+                enabled = false;
+                return;
+            }
+            lastUpdate = InputState.currentTime;
+            defence.Enable();
+            hud.gameObject.SetActive(true);
+            if (Battle != null)
+                hud.Render(Battle, potionSelected, notice, allowRematch);
+        }
+
+        private void Start()
+        {
+            if (Battle != null)
+                return;
+            try
+            {
+                BeginBattle(settings);
+            }
+            catch (ArgumentException error)
+            {
+                Debug.LogError(error.Message, this);
+                enabled = false;
+            }
+        }
+
+        public void BeginBattle(CombatSettings encounter, int? startingHealth = null)
+        {
+            Battle = new CombatSession(encounter, startingHealth);
+            settings = encounter;
+            Battle.SweepStarted += attack => SweepStarted?.Invoke(attack);
+            initialHealth = startingHealth;
+            potionSelected = false;
+            pendingKey = null;
+            notice = null;
+            lastUpdate = InputState.currentTime;
+            hud?.Render(Battle, potionSelected, notice, allowRematch);
+        }
+
+        private void RecordPress(InputAction.CallbackContext context)
+        {
+            if (!focused || Time.timeScale <= 0 || Battle?.Phase != CombatPhase.Defending ||
+                pendingKey.HasValue || !context.ReadValueAsButton())
+                return;
+
+            var keyboard = (Keyboard)context.control.device;
+            pendingKey = context.control == keyboard.eKey ? Defence.Parry : Defence.Jump;
+            pressedAt = context.time;
+        }
+
+        private void Update()
+        {
+            double now = InputState.currentTime;
+            double previous = lastUpdate;
+            lastUpdate = now;
+            if (!focused || Time.timeScale <= 0 || Battle == null)
+            {
+                pendingKey = null;
+                return;
+            }
+
+            var keys = Keyboard.current;
+            if (Battle.Finished)
+            {
+                if (allowRematch && keys != null && keys.rKey.wasPressedThisFrame)
+                    BeginBattle(settings, initialHealth);
+                return;
+            }
+
+            if (Battle.Phase == CombatPhase.PlayerTurn)
+            {
+                if (keys != null)
+                    ReadMenu(keys);
+            }
+            else
+            {
+                // Use event time instead of rounding a press up to the next rendered frame.
+                // Cap long stalls so a single hitch can't consume an entire defence.
+                double seconds = Math.Clamp(now - previous, 0, 0.1);
+                if (pendingKey.HasValue)
+                {
+                    double beforePress = Math.Clamp(pressedAt - previous, 0, seconds);
+                    Battle.Advance(beforePress * Time.timeScale);
+                    Battle.React(pendingKey.Value);
+                    pendingKey = null;
+                    seconds -= beforePress;
+                }
+                Battle.Advance(seconds * Time.timeScale);
+                if (Battle.Phase != CombatPhase.Ready)
+                    notice = null;
+            }
+
+            hud.Render(Battle, potionSelected, notice, allowRematch);
+            if (Battle.Finished)
+                BattleEnded?.Invoke(Battle);
+        }
+
+        private void ReadMenu(Keyboard keys)
+        {
+            if (keys.sKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame)
+                potionSelected = true;
+            if (keys.wKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame)
+                potionSelected = false;
+            if (!keys.spaceKey.wasPressedThisFrame && !keys.enterKey.wasPressedThisFrame)
+                return;
+
+            if (potionSelected)
+            {
+                int hp = Battle.Health;
+                if (!Battle.Heal())
+                    return;
+                notice = $"Potion restored {Battle.Health - hp} HP";
+            }
+            else
+            {
+                int hp = Battle.EnemyHealth;
+                Battle.Attack();
+                notice = $"You dealt {hp - Battle.EnemyHealth} damage";
+            }
+            potionSelected = false;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            focused = hasFocus;
+            lastUpdate = InputState.currentTime;
+            pendingKey = null;
+        }
+
+        private void OnDisable()
+        {
+            pendingKey = null;
+            defence.Disable();
+            if (hud)
+                hud.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            defence.Dispose();
+        }
+    }
+}
