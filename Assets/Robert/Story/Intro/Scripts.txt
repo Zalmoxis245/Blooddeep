@@ -1,0 +1,25 @@
+---------------------------------------First Scene---------------------------------------
+
+*player starts menu, the menu scrolls and fades in with ominous music starting to play*
+*player presses Start New Game* -> *~1 second bats flying sound effect plays while screen fades somewhat quickly to black*
+*screen fades in to an image [A] slowly while the image is zooming in at the same time, and tavern background sounds plays [B]*
+*within the same image, the tavern's door gets opened within a frame with blinding sunlight flooding the room, the image stops zooming, the tavern
+sounds slowly die down, and the main character's look gets directed to that door*
+*image cuts to an image with an old (grey hairs and wrinkles) but still rigorous man (40s-50s with active lifestyle probably) surrounded my light,
+saying "There's heresy that needs resolution. And the people call for justice! Who deems himself ready to undergo the inquisition's ordinance and get rewarded?"
+*image scrolls to main character (using shader for horizontal slices and image merge)* -> main character says "If it's a manhunt you want, then I'm the best
+money can buy."
+*image scrolls back to inquisitor* -> "Brenus, your reputation precedes you. This is more than a manhunt however. I am required to make sure whoever takes on this job, 
+fully understands its risks. I'm unsettled that I have doubt, weather, EVEN you can break that which has thus far.. THWARTED all of our best men's attempts."
+*image scrolls back to Brenus, who is looking into his pint* -> "If I can't break it," -> *Brenus shifts his look towards the inquisitor* ->  "it can't be broken."
+*image fades black*
+
+
+
+
+[A] - image of the profile of the main character(Brenus) sitting at the bartender's table, sipping his drink
+[B] - sounds like a bard song, people cheering, people muffled chatter. All blended togheter
+
+
+---------------------------------------End of First Scene---------------------------------------
+
