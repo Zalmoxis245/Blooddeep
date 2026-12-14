@@ -6,6 +6,20 @@ namespace BloodDeep.Afonso
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class ExplorationHUD : MonoBehaviour
     {
+        [Header("Castle audio")]
+        [Range(0,1)] public float masterVolume=.25f;
+        [Range(0,1)] public float wind=.36f;
+        [Range(0,1)] public float ambience=.28f;
+        [Range(0,1)] public float torches=.43f;
+        [Range(0,1)] public float footsteps=.34f;
+        [Range(0,1)] public float bell=.37f;
+        [Range(0,1)] public float soundEffects=.51f;
+        [Header("Spike hall")]
+        [Range(.5f,4f)] public float dodgeSeconds=1.4f;
+        [Range(1,50)] public int spikeDamage=15;
+        SpikeHall traps;
+        [Header("Player")]
+
         [Min(1)] public int maxHealth = 100;
         [Min(0)] public int health = 100;
         [Min(0)] public int potions = 2;
@@ -32,6 +46,7 @@ namespace BloodDeep.Afonso
         {
             portrait=GetComponent<SpriteRenderer>().sprite.texture;
             room=gameObject.AddComponent<RouteDetails>();
+            traps=gameObject.AddComponent<SpikeHall>();
         }
         void ReadLetter()
         {
@@ -75,7 +90,7 @@ namespace BloodDeep.Afonso
             if(x<19) return "Enter the castle";
             if(x<39) return "Follow Cazimir east";
             if(x<53) return "Cross the ravine";
-            if(x<72) return "Reach the servants' stores";
+            if(x>=54 && x<70 && traps && !traps.Cleared) return "Dodge the spike traps"; if(x<72) return "Reach the servants' stores";
             if(x<91) return hasKey || unlocked ? "Continue east to the cells" : "Search the stores for clues";
             if(x<112) return hasKey ? "Unlock the cell chest" : "Pass through the cells";
             if(x<131 && !inspected) return "Examine the fallen hunter";
@@ -85,7 +100,7 @@ namespace BloodDeep.Afonso
 
         void Update()
         {
-            var k=Keyboard.current;
+            if(traps && traps.Busy)return; var k=Keyboard.current;
             var pad=Gamepad.current;
             if(pad!=null && (pad.leftStick.ReadValue().sqrMagnitude>.1f || pad.buttonWest.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame)) controller=true;
             if(k?.anyKey.wasPressedThisFrame==true || Mouse.current?.leftButton.wasPressedThisFrame==true)controller=false;
@@ -169,7 +184,7 @@ namespace BloodDeep.Afonso
 
         void OnGUI()
         {
-            if(Event.current.type==EventType.MouseDown && Event.current.button==0){
+            if((!traps || !traps.Busy) && Event.current.type==EventType.MouseDown && Event.current.button==0){
                 float z=Mathf.Min(Screen.width/960f,Screen.height/490f);
                 if(z>0){
                     Vector2 m=Event.current.mousePosition/z;
@@ -210,6 +225,18 @@ namespace BloodDeep.Afonso
             Frame(186,y+6,controller?135:82,38,bronze);Text(196,y,130,50,controller?"Cross / A  Heal":"Q  Heal",16,ivory);
             if(hasLetter)Text(77,y,14,18,controller?"<":"L",13,gold);
             if(hasKey)Text(133,y,14,18,controller?">":"K",13,gold);
+            if(traps && traps.Waiting)
+            {
+                float left=w*.5f-198;
+                Frame(left,h-166,396,78,gold);
+                Text(left,h-163,396,26,"SPIKES   /   DODGE NOW",17,gold,TextAnchor.MiddleCenter);
+                Text(left,h-138,396,28,"SPACE    /    CLICK    /    B or CIRCLE",16,ivory,TextAnchor.MiddleCenter);
+                Box(left+15,h-106,366,8,bronze);
+                Box(left+15,h-106,366*traps.Remaining,8,ruby);
+                GUI.matrix=old;
+                return;
+            }
+
             bool notice=expires>Time.unscaledTime;
             if(notice || prompt!=null)
             {
@@ -223,6 +250,7 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
 
 
 

@@ -13,7 +13,7 @@ namespace BloodDeep.Afonso
         Transform root;
         SpriteRenderer letter, chest, glint, lockLight, keyLight;
         ExplorationHUD hud;
-        AudioSource gale, vault, fire, steps, effects;
+        AudioSource gale, vault, fire, steps, effects, bell;
         Vector2 previous;
         float distance;
         CombatManager combat;
@@ -37,7 +37,7 @@ namespace BloodDeep.Afonso
         public void Cue(string name)
         {
             if(effects && sounds.TryGetValue(name,out var clip) && clip)
-                effects.PlayOneShot(clip,name=="Bell"?.37f:.51f);
+                (name=="Bell" ? bell : effects).PlayOneShot(clip);
         }
         SpriteRenderer Place(string title,int index,Vector2 at,int order)
         {
@@ -62,7 +62,7 @@ namespace BloodDeep.Afonso
             foreach(var key in "Vault Gale Cinders Boot Plank Page Brass Flask Latch Impact Rush Bell".Split(' '))
                 sounds[key]=Resources.Load<AudioClip>("BD"+key);
             gale=Source("Gale"); vault=Source("Vault"); fire=Source("Cinders");
-            steps=Source(); effects=Source();
+            steps=Source(); effects=Source(); bell=Source(); ApplyLevels();
             root=new GameObject("Castle lighting and loot").transform;
             root.SetParent(transform.parent,true);
             var sheet=Resources.Load<Texture2D>("RouteLights");
@@ -81,6 +81,17 @@ namespace BloodDeep.Afonso
             glint=Place("Wax seal",9,Letter+Vector2.up,16);
             lockLight=Place("Lock",9,Chest+Vector2.up,16);
             keyLight=Place("Brass key",9,Stores,16);
+        }
+        float outdoors,indoors,heat;
+        void ApplyLevels()
+        {
+            float master=hud.masterVolume;
+            steps.volume=master*hud.footsteps;
+            effects.volume=master*hud.soundEffects;
+            bell.volume=master*hud.bell;
+            gale.volume=master*hud.wind*outdoors;
+            vault.volume=master*hud.ambience*indoors;
+            fire.volume=master*hud.torches*heat;
         }
         void LateUpdate()
         {
@@ -111,9 +122,10 @@ namespace BloodDeep.Afonso
             float outside=p.x<19||bridge?1f:0f;
             float level=exploring?1f:.48f;
             float fade=Time.deltaTime*1.9f;
-            gale.volume=Mathf.Lerp(gale.volume,outside*.36f*level,fade);
-            vault.volume=Mathf.Lerp(vault.volume,(1-outside)*.28f*level,fade);
-            fire.volume=Mathf.Lerp(fire.volume,Mathf.Clamp01(1-Mathf.Sqrt(nearest)/7)*.43f*level,fade);
+            outdoors=Mathf.Lerp(outdoors,outside*level,fade);
+            indoors=Mathf.Lerp(indoors,(1-outside)*level,fade);
+            heat=Mathf.Lerp(heat,Mathf.Clamp01(1-Mathf.Sqrt(nearest)/7)*level,fade);
+            ApplyLevels();
             float delta=Vector2.Distance(previous,p);
             previous=p;
             if(exploring && delta>.001f && delta<.5f){
@@ -121,7 +133,7 @@ namespace BloodDeep.Afonso
                 if(distance>=1.175f){
                     distance%=1.175f;
                     steps.pitch=.92f+.15f*Mathf.PerlinNoise(t*12,1);
-                    steps.PlayOneShot(sounds[bridge?"Plank":"Boot"],.34f);
+                    steps.PlayOneShot(sounds[bridge?"Plank":"Boot"]);
                 }
             } else distance=0;
             if(!exploring && combat && combat.enabled && combat.Battle!=null){
@@ -144,3 +156,4 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
