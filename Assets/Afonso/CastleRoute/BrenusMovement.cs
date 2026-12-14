@@ -21,6 +21,52 @@ namespace BloodDeep.Afonso
             Follow();
         }
 
+        private Sprite[] frames;
+        private float stride, idle;
+        private const float CycleDistance = 2.35f;
+
+        private void Start()
+        {
+            // The HUD takes its portrait from the original sprite in Awake.
+            var sheet = Resources.Load<Texture2D>("BrenusStride");
+            if (!sheet || sheet.width != 1500 || sheet.height != 300)
+            {
+                Debug.LogWarning("Missing or resized BrenusStride sheet. Keeping the original pose.", this);
+                return;
+            }
+            frames = new Sprite[20];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                var rect = new Rect(i % 10 * 150, (1 - i / 10) * 150, 150, 150);
+                frames[i] = Sprite.Create(sheet, rect, new Vector2(.5f, .5f), 125f, 0, SpriteMeshType.FullRect);
+            }
+        }
+
+        private void Animate(float travelled)
+        {
+            if (frames == null || Time.deltaTime <= 0f) return;
+            int frame;
+            if (travelled > .00001f)
+            {
+                stride = Mathf.Repeat(stride + travelled / CycleDistance, 1f);
+                frame = 8 + Mathf.Min(11, (int)(stride * 12f));
+                idle = 0;
+            }
+            else
+            {
+                idle = Mathf.Repeat(idle + Time.deltaTime / 2.4f, 1f);
+                frame = Mathf.Min(7, (int)(idle * 8f));
+            }
+            if (art.sprite != frames[frame]) art.sprite = frames[frame];
+        }
+
+        private void OnDestroy()
+        {
+            if (frames != null)
+                foreach (var frame in frames) Destroy(frame);
+        }
+
+
         private bool Open(float x, float y)
         {
             int col = Mathf.FloorToInt(x);
@@ -66,10 +112,14 @@ namespace BloodDeep.Afonso
                 destination = null;
             if (next.x != p.x) art.flipX = next.x < p.x;
             transform.position = new Vector3(next.x, next.y, transform.position.z);
+            Animate(Vector2.Distance(p, next));
         }
 
         private void SetGoal(Vector2 screen)
         {
+            // Leave clicks on the exploration HUD to its own controls.
+            float scale = Mathf.Min(Screen.width / 960f, Screen.height / 490f);
+            if (screen.y < 74 * scale || screen.y > Screen.height - 95 * scale) return;
             Vector2 goal = followCamera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -followCamera.transform.position.z));
             if (Fits(goal)) destination = goal;
         }
@@ -97,3 +147,5 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
+

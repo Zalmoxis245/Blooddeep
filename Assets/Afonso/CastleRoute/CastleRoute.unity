@@ -346,6 +346,7 @@ GameObject:
   - component: {fileID: 2120134384}
   - component: {fileID: 2120134385}
   - component: {fileID: 2120134386}
+  - component: {fileID: 2120134387}
   m_Layer: 0
   m_Name: Brenus
   m_TagString: Untagged
@@ -417,7 +418,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 15
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: c2edb99d8b2e7667848b709a0df6c41c, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6b8348cb694b461f88820e14c8c9a144, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -442,10 +443,30 @@ MonoBehaviour:
   followCamera: {fileID: 1942566821}
   walkable: {fileID: 4900000, guid: f16b58003a87eca637101c9c3f1e553e, type: 3}
   speed: 5.1
+--- !u!114 &2120134387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2120134383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7731ddb520cb43a891d686560407bbfc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  maxHealth: 100
+  health: 100
+  potions: 2
+  healing: 30
+  hasLetter: 0
+  hasKey: 0
+  objectiveOverride:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 1942566823}
   - {fileID: 1096406113}
+
 

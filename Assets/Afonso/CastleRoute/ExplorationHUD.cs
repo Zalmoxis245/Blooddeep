@@ -1,0 +1,195 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BloodDeep.Afonso
+{
+    [RequireComponent(typeof(SpriteRenderer))]
+    public sealed class ExplorationHUD : MonoBehaviour
+    {
+        [Min(1)] public int maxHealth = 100;
+        [Min(0)] public int health = 100;
+        [Min(0)] public int potions = 2;
+        [Min(1)] public int healing = 30;
+        public bool hasLetter, hasKey;
+        public string objectiveOverride;
+        Texture2D portrait;
+        GUIStyle label;
+        float expires;
+        string message, prompt;
+        bool searched, opened, inspected;
+        int action;
+        bool controller;
+
+        static readonly Color gold = new Color32(219,176,111,255);
+        static readonly Color bronze = new Color32(125,89,58,255);
+        static readonly Color ink = new Color32(14,11,20,238);
+        static readonly Color ivory = new Color32(255,239,210,255);
+        static readonly Color ruby = new Color32(181,13,40,255);
+
+        void Awake() => portrait = GetComponent<SpriteRenderer>().sprite.texture;
+
+        public void TakeDamage(int amount) => health = Mathf.Max(0,health-Mathf.Max(0,amount));
+        public void Notify(string text)
+        {
+            message=text;
+            expires=Time.unscaledTime+2.7f;
+        }
+
+        public void Drink()
+        {
+            if(potions<=0) { Notify("No potions left"); return; }
+            if(health>=maxHealth) { Notify("Health is full"); return; }
+            int gain=Mathf.Min(healing,maxHealth-health);
+            health+=gain;
+            potions--;
+            Notify("Restored "+gain+" health");
+        }
+
+        string Objective()
+        {
+            if(!string.IsNullOrWhiteSpace(objectiveOverride)) return objectiveOverride;
+            float x=transform.position.x;
+            if(x<19) return "Enter the castle";
+            if(x<39) return "Follow Cazimir east";
+            if(x<53) return "Cross the ravine";
+            if(x<72) return "Reach the servants’ stores";
+            if(x<91) return hasKey ? "Continue east to the cells" : "Search the stores for clues";
+            if(x<112) return "Pass through the cells";
+            if(x<131 && !inspected) return "Examine the fallen hunter";
+            if(x<140) return "Reach the twin tombs";
+            return opened ? "The Count’s trail ends here" : "Inspect the twin tombs";
+        }
+
+        void Update()
+        {
+            var k=Keyboard.current;
+            var pad=Gamepad.current;
+            if(pad!=null && (pad.leftStick.ReadValue().sqrMagnitude>.1f || pad.buttonWest.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame)) controller=true;
+            if(k?.anyKey.wasPressedThisFrame==true || Mouse.current?.leftButton.wasPressedThisFrame==true)controller=false;
+            Vector2 p=transform.position;
+            action=0; prompt=null;
+            if(!searched && Vector2.Distance(p,new Vector2(6,1.7f))<3.35f){action=1;prompt="Search hay cart";}
+            else if(!hasLetter && Vector2.Distance(p,new Vector2(29,-.5f))<3){action=2;prompt="Read the torn letter";}
+            else if(!hasKey && Vector2.Distance(p,new Vector2(81,1))<4){action=3;prompt="Search the crates";}
+            else if(Vector2.Distance(p,new Vector2(120,-.5f))<2.7f){action=4;prompt="Examine the fallen hunter";}
+            else if(Vector2.Distance(p,new Vector2(143,-.5f))<4){action=5;prompt="Inspect the tombs";}
+            if(k?.qKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true) Drink();
+            if(k?.eKey.wasPressedThisFrame==true || pad?.buttonWest.wasPressedThisFrame==true) Interact();
+        }
+
+        public void Interact()
+        {
+            switch(action)
+            {
+                case 1: searched=true; potions++; Notify("Found a healing potion"); break;
+                case 2: hasLetter=true; Notify("Torn letter  /  The Count fled across the bridge."); break;
+                case 3: hasKey=true; Notify("Found a brass key among the crates"); break;
+                case 4: inspected=true; Notify("Two sets of footprints lead to the tombs."); break;
+                case 5: opened=true; Notify("The stones bear two names. One is Cazimir."); break;
+            }
+        }
+
+        static void Box(float x,float y,float w,float h,Color color)
+        {
+            if(w<=0 || h<=0)return;
+            GUI.color=color;
+            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);
+            GUI.color=Color.white;
+        }
+
+        static void Frame(float x,float y,float w,float h,Color edge)
+        {
+            Box(x+2,y+3,w,h,new Color(0,0,0,.48f));
+            Box(x,y,w,h,edge);
+            Box(x+1,y+1,w-2,h-2,ink);
+            for(int i=0;i<4;i++)
+            {
+                float a=x+(i%2)*(w-3), b=y+(i/2)*(h-3);
+                Box(a,b,3,3,gold);
+            }
+        }
+
+        void Text(float x,float y,float w,float h,string s,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft)
+        {
+            label.fontSize=size;label.normal.textColor=color; label.alignment=align;
+            GUI.Label(new Rect(x,y,w,h),s,label);
+        }
+
+        void Slot(float x,float y,int item,bool full)
+        {
+            Frame(x,y,50,50,full?bronze:new Color(.31f,.27f,.29f));
+            if(!full){Box(x+23,y+23,4,4,bronze);return;}
+            x+=25;y+=24;
+            if(item==0)
+            {
+                Box(x-5,y-17,10,6,bronze);Box(x-7,y-12,14,4,gold);
+                Box(x-5,y-8,10,8,ivory);Box(x-10,y-3,20,16,ivory);
+                Box(x-7,y-6,14,22,ivory);Box(x-8,y,16,11,ruby);Box(x-5,y-2,10,16,ruby);
+                Box(x-6,y+1,3,6,Color.white);Box(x-3,y+11,8,2,new Color(.44f,0,.08f));
+            }
+            if(item==1)
+            {
+                Box(x-11,y-14,22,28,gold);Box(x-10,y-13,20,24,ivory);
+                for(int i=0;i<3;i++) Box(x-7,y-9+4*i,13-i,1,bronze);
+                Box(x+2,y+3,8,8,ruby);
+            }
+            if(item==2)
+            {
+                Box(x-7,y-15,14,13,gold);Box(x-4,y-12,8,7,ink);
+                Box(x-2,y-3,4,19,gold);Box(x,y+6,8,3,gold);Box(x,y+12,8,3,gold);
+            }
+        }
+
+        void OnGUI()
+        {
+            if(Event.current.type==EventType.MouseDown && Event.current.button==0){
+                float z=Mathf.Min(Screen.width/960f,Screen.height/490f);
+                if(z>0){
+                    Vector2 m=Event.current.mousePosition/z;
+                    float bottom=Screen.height/z;
+                    if(new Rect(18,bottom-70,50,50).Contains(m)) Drink();
+                    else if(prompt!=null && expires<=Time.unscaledTime && new Rect((Screen.width/z-300)/2,bottom-68,300,45).Contains(m)) Interact();
+                }
+            }
+            if(Event.current.type!=EventType.Repaint)return;
+            label ??= new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,wordWrap=false,padding=new RectOffset(),clipping=TextClipping.Clip};
+            var old=GUI.matrix;
+            float scale=Mathf.Min(Screen.width/960f,Screen.height/490f);
+            if(scale<=0)return;
+            float w=Screen.width/scale,h=Screen.height/scale;
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            Frame(18,18,317,76,bronze);
+            Frame(24,24,64,64,gold);
+            Box(26,26,60,60,new Color(.3f,.08f,.12f));
+            GUI.DrawTextureWithTexCoords(new Rect(26,26,60,60),portrait,new Rect(53/150f,94/150f,52/150f,52/150f));
+            Text(101,26,115,24,"BRENUS",18,gold);
+            Text(208,26,112,24,health+" / "+maxHealth,16,ivory,TextAnchor.MiddleRight);
+            Box(101,56,219,20,bronze);Box(102,57,217,18,new Color(.19f,.034f,.079f));
+            float fill=213*Mathf.Clamp01(health/(float)Mathf.Max(1,maxHealth));
+            Box(104,59,fill,14,ruby);Box(104,59,fill,3,new Color(.94f,.18f,.23f));
+            Box(104,69,fill,4,new Color(.51f,.015f,.076f));
+            for(int i=1;i<5;i++) Box(104+i*42.6f,59,1,14,new Color(0,0,0,.45f));
+
+            Frame(w-342,18,324,68,bronze);
+            Text(w-326,24,294,22,"CURRENT OBJECTIVE",14,gold);
+            Text(w-326,45,294,32,Objective(),18,ivory);
+
+            float y=h-70;
+            Slot(18,y,0,true);Slot(74,y,1,hasLetter);Slot(130,y,2,hasKey);
+            Box(50,y+30,21,21,ink);
+            Text(49,y+30,22,21,potions.ToString(),16,ivory,TextAnchor.MiddleCenter);
+            Frame(186,y+6,controller?135:82,38,bronze);Text(196,y,130,50,controller?"Cross / A  Heal":"Q  Heal",16,ivory);
+            bool notice=expires>Time.unscaledTime;
+            if(notice || prompt!=null)
+            {
+                string s=notice?message:(controller?"Square / X    ":"E    ")+prompt;
+                float width=notice?525:300;
+                float left=Mathf.Max(328,(w-width)/2);
+                Frame(left,h-68,width,45,bronze);
+                Text(left+6,h-67,width-12,43,s,17,notice?ivory:gold,TextAnchor.MiddleCenter);
+            }
+            GUI.matrix=old;
+        }
+    }
+}
+
