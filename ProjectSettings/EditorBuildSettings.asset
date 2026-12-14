@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Lucas/menu.unity
+    guid: 8e23e88f2cb696a48849c3ffa2cb6dbb
+  - enabled: 1
     path: Assets/Afonso/CastleRoute/CastleRoute.unity
     guid: 0dec5664a9a11fef04c0277ab28faedb
   - enabled: 1
