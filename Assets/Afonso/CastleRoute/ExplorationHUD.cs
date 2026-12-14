@@ -26,7 +26,30 @@ namespace BloodDeep.Afonso
         static readonly Color ivory = new Color32(255,239,210,255);
         static readonly Color ruby = new Color32(181,13,40,255);
 
-        void Awake() => portrait = GetComponent<SpriteRenderer>().sprite.texture;
+        internal bool unlocked;
+        RouteDetails room;
+        void Awake()
+        {
+            portrait=GetComponent<SpriteRenderer>().sprite.texture;
+            room=gameObject.AddComponent<RouteDetails>();
+        }
+        void ReadLetter()
+        {
+            hasLetter=true;
+            room.Cue("Page");
+            Notify("The Count crossed the bridge. Search the stores for a key.");
+            expires+=2.5f;
+        }
+        void UseKey()
+        {
+            if(unlocked){Notify("The cell chest is empty.");return;}
+            if(!hasKey){Notify("Find the brass key in the stores.");return;}
+            if(Vector2.Distance(transform.position,RouteDetails.Chest)>=3f){
+                Notify("The brass key fits the chest in the cells.");return;
+            }
+            unlocked=true; hasKey=false; potions++;
+            room.Cue("Latch"); Notify("Cell chest unlocked    +1 healing potion");
+        }
 
         public void TakeDamage(int amount) => health = Mathf.Max(0,health-Mathf.Max(0,amount));
         public void Notify(string text)
@@ -41,7 +64,7 @@ namespace BloodDeep.Afonso
             if(health>=maxHealth) { Notify("Health is full"); return; }
             int gain=Mathf.Min(healing,maxHealth-health);
             health+=gain;
-            potions--;
+            potions--; room.Cue("Flask");
             Notify("Restored "+gain+" health");
         }
 
@@ -52,12 +75,12 @@ namespace BloodDeep.Afonso
             if(x<19) return "Enter the castle";
             if(x<39) return "Follow Cazimir east";
             if(x<53) return "Cross the ravine";
-            if(x<72) return "Reach the servants’ stores";
-            if(x<91) return hasKey ? "Continue east to the cells" : "Search the stores for clues";
-            if(x<112) return "Pass through the cells";
+            if(x<72) return "Reach the servants' stores";
+            if(x<91) return hasKey || unlocked ? "Continue east to the cells" : "Search the stores for clues";
+            if(x<112) return hasKey ? "Unlock the cell chest" : "Pass through the cells";
             if(x<131 && !inspected) return "Examine the fallen hunter";
             if(x<140) return "Reach the twin tombs";
-            return opened ? "The Count’s trail ends here" : "Inspect the twin tombs";
+            return opened ? "The Count's trail ends here" : "Inspect the twin tombs";
         }
 
         void Update()
@@ -69,10 +92,13 @@ namespace BloodDeep.Afonso
             Vector2 p=transform.position;
             action=0; prompt=null;
             if(!searched && Vector2.Distance(p,new Vector2(6,1.7f))<3.35f){action=1;prompt="Search hay cart";}
-            else if(!hasLetter && Vector2.Distance(p,new Vector2(29,-.5f))<3){action=2;prompt="Read the torn letter";}
-            else if(!hasKey && Vector2.Distance(p,new Vector2(81,1))<4){action=3;prompt="Search the crates";}
+            else if(!hasLetter && Vector2.Distance(p,RouteDetails.Letter)<3){action=2;prompt="Read the torn letter";}
+            else if(!unlocked && !hasKey && Vector2.Distance(p,RouteDetails.Stores)<4){action=3;prompt="Search the crates";}
+            else if(!unlocked && Vector2.Distance(p,RouteDetails.Chest)<3){action=6;prompt=hasKey?"Unlock cell chest":"Check locked chest";}
             else if(Vector2.Distance(p,new Vector2(120,-.5f))<2.7f){action=4;prompt="Examine the fallen hunter";}
             else if(Vector2.Distance(p,new Vector2(143,-.5f))<4){action=5;prompt="Inspect the tombs";}
+            if(k?.lKey.wasPressedThisFrame==true || pad?.dpad.left.wasPressedThisFrame==true){if(hasLetter)ReadLetter();else Notify("No letter collected");return;}
+            if(k?.kKey.wasPressedThisFrame==true || pad?.dpad.right.wasPressedThisFrame==true){UseKey();return;}
             if(k?.qKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true) Drink();
             if(k?.eKey.wasPressedThisFrame==true || pad?.buttonWest.wasPressedThisFrame==true) Interact();
         }
@@ -81,9 +107,10 @@ namespace BloodDeep.Afonso
         {
             switch(action)
             {
-                case 1: searched=true; potions++; Notify("Found a healing potion"); break;
-                case 2: hasLetter=true; Notify("Torn letter  /  The Count fled across the bridge."); break;
-                case 3: hasKey=true; Notify("Found a brass key among the crates"); break;
+                case 1: searched=true; potions++; room.Cue("Flask"); Notify("Found a healing potion"); break;
+                case 2: ReadLetter(); break;
+                case 6: UseKey(); break;
+                case 3: hasKey=true; room.Cue("Brass"); Notify("Brass key found. Open the chest in the cells."); break;
                 case 4: inspected=true; Notify("Two sets of footprints lead to the tombs."); break;
                 case 5: opened=true; Notify("The stones bear two names. One is Cazimir."); break;
             }
@@ -147,8 +174,10 @@ namespace BloodDeep.Afonso
                 if(z>0){
                     Vector2 m=Event.current.mousePosition/z;
                     float bottom=Screen.height/z;
-                    if(new Rect(18,bottom-70,50,50).Contains(m)) Drink();
-                    else if(prompt!=null && expires<=Time.unscaledTime && new Rect((Screen.width/z-300)/2,bottom-68,300,45).Contains(m)) Interact();
+                    if(new Rect(18,bottom-70,50,50).Contains(m) || new Rect(186,bottom-64,controller?135:82,38).Contains(m)) Drink();
+                    else if(hasLetter && new Rect(74,bottom-70,50,50).Contains(m)) ReadLetter();
+                    else if(hasKey && new Rect(130,bottom-70,50,50).Contains(m)) UseKey();
+                    else if(prompt!=null && expires<=Time.unscaledTime && new Rect(Mathf.Max(328,(Screen.width/z-300)/2),bottom-68,300,45).Contains(m)) Interact();
                 }
             }
             if(Event.current.type!=EventType.Repaint)return;
@@ -179,17 +208,21 @@ namespace BloodDeep.Afonso
             Box(50,y+30,21,21,ink);
             Text(49,y+30,22,21,potions.ToString(),16,ivory,TextAnchor.MiddleCenter);
             Frame(186,y+6,controller?135:82,38,bronze);Text(196,y,130,50,controller?"Cross / A  Heal":"Q  Heal",16,ivory);
+            if(hasLetter)Text(77,y,14,18,controller?"<":"L",13,gold);
+            if(hasKey)Text(133,y,14,18,controller?">":"K",13,gold);
             bool notice=expires>Time.unscaledTime;
             if(notice || prompt!=null)
             {
                 string s=notice?message:(controller?"Square / X    ":"E    ")+prompt;
-                float width=notice?525:300;
+                float width=notice?615:300;
                 float left=Mathf.Max(328,(w-width)/2);
                 Frame(left,h-68,width,45,bronze);
-                Text(left+6,h-67,width-12,43,s,17,notice?ivory:gold,TextAnchor.MiddleCenter);
+                Text(left+6,h-67,width-12,43,s,notice?16:17,notice?ivory:gold,TextAnchor.MiddleCenter);
             }
             GUI.matrix=old;
         }
     }
 }
+
+
 
