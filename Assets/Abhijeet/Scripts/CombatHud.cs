@@ -31,18 +31,22 @@ namespace Blooddeep.Combat
         private CombatSession lastBattle;
         private CombatPhase lastPhase;
         private bool lastSelection;
+        private bool lastAttacking;
 
-        public void Render(CombatSession battle, bool potionSelected, string notice, bool allowRematch)
+        public void Render(CombatSession battle, bool potionSelected, string notice, bool allowRematch,
+            bool attacking = false)
         {
             action.SetValueWithoutNotify((float)battle.Charge);
             parry.SetValueWithoutNotify((float)battle.Marker);
 
-            if (battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection)
+            if (battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection &&
+                attacking == lastAttacking)
                 return;
 
             lastBattle = battle;
             lastPhase = battle.Phase;
             lastSelection = potionSelected;
+            lastAttacking = attacking;
             var s = battle.Settings;
             playerHealth.maxValue = s.MaxHealth;
             enemyHealth.maxValue = s.EnemyHealth;
@@ -54,10 +58,10 @@ namespace Blooddeep.Combat
 
             var a = battle.CurrentAttack;
             bool timing = lastPhase == CombatPhase.Defending || lastPhase == CombatPhase.Feedback;
-            bool preview = lastPhase == CombatPhase.Ready;
+            bool preview = lastPhase == CombatPhase.Ready && !attacking;
             parry.gameObject.SetActive(timing || preview);
             parry.handleRect.gameObject.SetActive(timing);
-            choices.SetActive(lastPhase == CombatPhase.PlayerTurn);
+            choices.SetActive(lastPhase == CombatPhase.PlayerTurn && !attacking);
             if (timing || preview)
             {
                 SetZone(successZone, a.ZoneCenter, a.ZoneWidth);
@@ -67,6 +71,12 @@ namespace Blooddeep.Combat
             bool jump = a.Required == Defence.Jump;
             string key = jump ? "[Q]  JUMP" : "[E]  PARRY";
             message.color = Color.white;
+            if (attacking)
+            {
+                message.text = "Attack";
+                hint.text = notice ?? "";
+                return;
+            }
             switch (lastPhase)
             {
                 case CombatPhase.Ready:

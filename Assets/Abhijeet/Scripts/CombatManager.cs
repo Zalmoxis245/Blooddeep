@@ -13,6 +13,7 @@ namespace Blooddeep.Combat
         public CombatStage Stage => stage;
 
         public CombatSession Battle { get; private set; }
+        public bool IsAttacking => strike != null && strike.Playing;
         public event Action<CombatSession> BattleEnded;
         public event Action<AttackPattern> SweepStarted;
 
@@ -25,6 +26,7 @@ namespace Blooddeep.Combat
         private bool potionSelected;
         private string notice;
         private int? initialHealth;
+        private PlayerStrike strike;
 
         private void Awake()
         {
@@ -67,6 +69,7 @@ namespace Blooddeep.Combat
         public void BeginBattle(CombatSettings encounter, int? startingHealth = null)
         {
             Battle = new CombatSession(encounter, startingHealth);
+            strike?.Reset();
             settings = encounter;
             Battle.SweepStarted += attack => SweepStarted?.Invoke(attack);
             initialHealth = startingHealth;
@@ -100,14 +103,18 @@ namespace Blooddeep.Combat
             }
 
             var keys = Keyboard.current;
-            if (Battle.Finished)
+            if (IsAttacking)
+            {
+                if (strike.Advance(Time.deltaTime))
+                    DealDamage();
+            }
+            else if (Battle.Finished)
             {
                 if (allowRematch && keys != null && keys.rKey.wasPressedThisFrame)
                     BeginBattle(settings, initialHealth);
                 return;
             }
-
-            if (Battle.Phase == CombatPhase.PlayerTurn)
+            else if (Battle.Phase == CombatPhase.PlayerTurn)
             {
                 if (keys != null)
                     ReadMenu(keys);
@@ -130,8 +137,8 @@ namespace Blooddeep.Combat
                     notice = null;
             }
 
-            hud.Render(Battle, potionSelected, notice, allowRematch);
-            if (Battle.Finished)
+            hud.Render(Battle, potionSelected, notice, allowRematch, IsAttacking);
+            if (Battle.Finished && !IsAttacking)
                 BattleEnded?.Invoke(Battle);
         }
 
@@ -151,13 +158,21 @@ namespace Blooddeep.Combat
                     return;
                 notice = $"Potion restored {Battle.Health - hp} HP";
             }
-            else
+            else if (stage.Player && stage.Enemy && stage.PlayerStride && stage.PlayerSlash)
             {
-                int hp = Battle.EnemyHealth;
-                Battle.Attack();
-                notice = $"You dealt {hp - Battle.EnemyHealth} damage";
+                strike ??= new PlayerStrike(stage, transform);
+                strike.Begin(stage.Player, stage.Enemy);
             }
+            else
+                DealDamage();
             potionSelected = false;
+        }
+
+        private void DealDamage()
+        {
+            int hp = Battle.EnemyHealth;
+            Battle.Attack();
+            notice = $"You dealt {hp - Battle.EnemyHealth} damage";
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -169,6 +184,7 @@ namespace Blooddeep.Combat
 
         private void OnDisable()
         {
+            strike?.Reset();
             pendingKey = null;
             defence.Disable();
             if (hud)
@@ -177,6 +193,7 @@ namespace Blooddeep.Combat
 
         private void OnDestroy()
         {
+            strike?.Dispose();
             defence.Dispose();
         }
     }

@@ -60,6 +60,12 @@ namespace BloodDeep.Afonso
             if (art.sprite != frames[frame]) art.sprite = frames[frame];
         }
 
+        private void OnDisable()
+        {
+            destination = null;
+            Animate(0f);
+        }
+
         private void OnDestroy()
         {
             if (frames != null)

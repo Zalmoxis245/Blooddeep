@@ -9,5 +9,7 @@ namespace Blooddeep.Combat
     {
         public SpriteRenderer Player;
         public SpriteRenderer Enemy;
+        public Texture2D PlayerStride;
+        public Texture2D PlayerSlash;
     }
 }

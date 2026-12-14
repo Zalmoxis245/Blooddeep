@@ -1,0 +1,1068 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &294800945638120123
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8583285549328193474}
+  - component: {fileID: 2586618655244887411}
+  - component: {fileID: 8891721450389448805}
+  m_Layer: 0
+  m_Name: Grave Ghoul
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8583285549328193474
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 294800945638120123}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 23.1, y: -0.39824995, z: 0}
+  m_LocalScale: {x: 1.65, y: 1.65, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1207368174138848051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &2586618655244887411
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 294800945638120123}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 14
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -1235074701, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 1
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2.56, y: 2.56}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &8891721450389448805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 294800945638120123}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 043817dc22fa44869092ea6dafcb910b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CastleMonster
+  settings:
+    EnemyName: Grave Ghoul
+    MaxHealth: 100
+    EnemyHealth: 20
+    AttackDamage: 20
+    PotionCount: 2
+    HealAmount: 30
+    DefenceCharge: 0.35
+    PerfectBonus: 0.15
+    ReadySeconds: 0.8
+    FeedbackSeconds: 0.65
+    Attacks:
+    - Name: Claw swipe
+      Required: 0
+      Damage: 7
+      TravelSeconds: 1.85
+      VaryZone: 0
+      ZoneCenter: 0.64
+      ZoneWidth: 0.34
+      PerfectWidth: 0.105
+    - Name: Low pounce
+      Required: 1
+      Damage: 9
+      TravelSeconds: 1.8
+      VaryZone: 0
+      ZoneCenter: 0.72
+      ZoneWidth: 0.33
+      PerfectWidth: 0.102
+    - Name: Gnashing bite
+      Required: 0
+      Damage: 11
+      TravelSeconds: 1.75
+      VaryZone: 1
+      ZoneCenter: 0.68
+      ZoneWidth: 0.32
+      PerfectWidth: 0.099
+  idle:
+  - {fileID: -1235074701, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: -2108705902, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: 2027528372, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: 946674290, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: -2102303905, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: 625460005, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  strike:
+  - {fileID: -189519977, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: -1737589663, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: -341043844, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  death:
+  - {fileID: 836091582, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: -1348383814, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: -1910367841, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: 1492754329, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: 1994167461, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+  - {fileID: 1892956544, guid: 405300e8a510440aab0da49c83c31d5c, type: 3}
+--- !u!1 &4430029974362512002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5258221115117747238}
+  - component: {fileID: 6708576451244889686}
+  - component: {fileID: 3086883071684131516}
+  m_Layer: 0
+  m_Name: Hollow Priest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5258221115117747238
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4430029974362512002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 94.1, y: -0.39824995, z: 0}
+  m_LocalScale: {x: 1.65, y: 1.65, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1207368174138848051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &6708576451244889686
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4430029974362512002}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 14
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -671362747, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 1
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2.56, y: 2.56}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &3086883071684131516
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4430029974362512002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 043817dc22fa44869092ea6dafcb910b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CastleMonster
+  settings:
+    EnemyName: Hollow Priest
+    MaxHealth: 100
+    EnemyHealth: 40
+    AttackDamage: 20
+    PotionCount: 2
+    HealAmount: 30
+    DefenceCharge: 0.35
+    PerfectBonus: 0.15
+    ReadySeconds: 0.8
+    FeedbackSeconds: 0.65
+    Attacks:
+    - Name: Withering touch
+      Required: 0
+      Damage: 11
+      TravelSeconds: 1.38
+      VaryZone: 1
+      ZoneCenter: 0.64
+      ZoneWidth: 0.245
+      PerfectWidth: 0.076
+    - Name: Grave wave
+      Required: 1
+      Damage: 13
+      TravelSeconds: 1.33
+      VaryZone: 0
+      ZoneCenter: 0.72
+      ZoneWidth: 0.235
+      PerfectWidth: 0.073
+    - Name: Death knell
+      Required: 0
+      Damage: 15
+      TravelSeconds: 1.28
+      VaryZone: 1
+      ZoneCenter: 0.68
+      ZoneWidth: 0.225
+      PerfectWidth: 0.07
+  idle:
+  - {fileID: -671362747, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 1292328024, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 1680018637, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 874933853, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -1347460905, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -845564286, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  strike:
+  - {fileID: -1922302137, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 916421076, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -290608804, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -959960126, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  death:
+  - {fileID: 1947080289, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 529007372, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 223393335, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: 1297952750, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -1258996083, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -1460488403, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -1193077238, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -1760321724, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+  - {fileID: -1571927939, guid: 0192e8ed18f54440925cca492a42eefd, type: 3}
+--- !u!1 &6246973767431598239
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1207368174138848051}
+  - component: {fileID: 5147192987909793274}
+  - component: {fileID: 8724556176420572260}
+  m_Layer: 0
+  m_Name: CastleEncounters
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1207368174138848051
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6246973767431598239}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8359530449110953092}
+  - {fileID: 8583285549328193474}
+  - {fileID: 8043817057437356399}
+  - {fileID: 5258221115117747238}
+  - {fileID: 6628667197286327211}
+  - {fileID: 7922161291408438589}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5147192987909793274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6246973767431598239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5dc1dd4d3b44ecda729ff971586ab25, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CastleEncounters
+  movement: {fileID: 0}
+  trackingCamera: {fileID: 0}
+  road: {fileID: 0}
+  combat: {fileID: 8724556176420572260}
+  guards:
+  - {fileID: 8891721450389448805}
+  - {fileID: 7075048970930010574}
+  - {fileID: 3086883071684131516}
+  - {fileID: 1452154230866901952}
+  - {fileID: 3099490487958082669}
+--- !u!114 &8724556176420572260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6246973767431598239}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c230c054ce4ab24195e1f0c1dd59412, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CombatManager
+  settings:
+    EnemyName: Werewolf
+    MaxHealth: 100
+    EnemyHealth: 60
+    AttackDamage: 20
+    PotionCount: 2
+    HealAmount: 30
+    DefenceCharge: 0.35
+    PerfectBonus: 0.15
+    ReadySeconds: 0.8
+    FeedbackSeconds: 0.65
+    Attacks:
+    - Name: Rising punch
+      Required: 0
+      Damage: 10
+      TravelSeconds: 1.8
+      VaryZone: 1
+      ZoneCenter: 0.64
+      ZoneWidth: 0.3
+      PerfectWidth: 0.09
+    - Name: Low sweep
+      Required: 1
+      Damage: 14
+      TravelSeconds: 1.4
+      VaryZone: 0
+      ZoneCenter: 0.72
+      ZoneWidth: 0.25
+      PerfectWidth: 0.08
+    - Name: Heavy punch
+      Required: 0
+      Damage: 22
+      TravelSeconds: 1.1
+      VaryZone: 1
+      ZoneCenter: 0.68
+      ZoneWidth: 0.19
+      PerfectWidth: 0.06
+  allowRematch: 1
+  stage:
+    Player: {fileID: 0}
+    Enemy: {fileID: 0}
+    PlayerStride: {fileID: 2800000, guid: d4f4ea69ec6e46a092981a3a3d57e26c, type: 3}
+    PlayerSlash: {fileID: 2800000, guid: f312f3bb00e94957aab70b8c6b779b2c, type: 3}
+  hud: {fileID: 7799515032588945563}
+--- !u!1 &7411331327347772984
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6628667197286327211}
+  - component: {fileID: 2905807367161684827}
+  - component: {fileID: 1452154230866901952}
+  m_Layer: 0
+  m_Name: Blood Knight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6628667197286327211
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7411331327347772984}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 115.1, y: -0.33874995, z: 0}
+  m_LocalScale: {x: 1.75, y: 1.75, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1207368174138848051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &2905807367161684827
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7411331327347772984}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 14
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -1279777469, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 1
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2.56, y: 2.56}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &1452154230866901952
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7411331327347772984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 043817dc22fa44869092ea6dafcb910b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CastleMonster
+  settings:
+    EnemyName: Blood Knight
+    MaxHealth: 100
+    EnemyHealth: 60
+    AttackDamage: 20
+    PotionCount: 2
+    HealAmount: 30
+    DefenceCharge: 0.35
+    PerfectBonus: 0.15
+    ReadySeconds: 0.8
+    FeedbackSeconds: 0.65
+    Attacks:
+    - Name: Crimson slash
+      Required: 0
+      Damage: 13
+      TravelSeconds: 1.17
+      VaryZone: 1
+      ZoneCenter: 0.64
+      ZoneWidth: 0.2
+      PerfectWidth: 0.062
+    - Name: Low cleave
+      Required: 1
+      Damage: 15
+      TravelSeconds: 1.12
+      VaryZone: 1
+      ZoneCenter: 0.72
+      ZoneWidth: 0.19
+      PerfectWidth: 0.059
+    - Name: Judgement
+      Required: 0
+      Damage: 17
+      TravelSeconds: 1.07
+      VaryZone: 1
+      ZoneCenter: 0.68
+      ZoneWidth: 0.18
+      PerfectWidth: 0.056
+  idle:
+  - {fileID: -1279777469, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: 1809024507, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: 240516022, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -1580907136, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -1303669092, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -413584942, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  strike:
+  - {fileID: -1510451523, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: 1603085992, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: 1356086156, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: 895232632, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  death:
+  - {fileID: -458768114, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -384620469, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: 653153558, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -1004605967, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -178097062, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -794852783, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+  - {fileID: -1983135304, guid: bc8ee116e2fc429c9db597d99ef8a62b, type: 3}
+--- !u!1 &8348246702938796944
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8043817057437356399}
+  - component: {fileID: 5676613425035065646}
+  - component: {fileID: 7075048970930010574}
+  m_Layer: 0
+  m_Name: Werewolf
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8043817057437356399
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8348246702938796944}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 51, y: -0.38039997, z: 0}
+  m_LocalScale: {x: 1.68, y: 1.68, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1207368174138848051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &5676613425035065646
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8348246702938796944}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 14
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 5509244343589761743, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 1
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1.05, y: 1.27}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &7075048970930010574
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8348246702938796944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 043817dc22fa44869092ea6dafcb910b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CastleMonster
+  settings:
+    EnemyName: Werewolf
+    MaxHealth: 100
+    EnemyHealth: 40
+    AttackDamage: 20
+    PotionCount: 2
+    HealAmount: 30
+    DefenceCharge: 0.35
+    PerfectBonus: 0.15
+    ReadySeconds: 0.8
+    FeedbackSeconds: 0.65
+    Attacks:
+    - Name: Raking claws
+      Required: 0
+      Damage: 9
+      TravelSeconds: 1.6
+      VaryZone: 1
+      ZoneCenter: 0.64
+      ZoneWidth: 0.29
+      PerfectWidth: 0.09
+    - Name: Low sweep
+      Required: 1
+      Damage: 11
+      TravelSeconds: 1.55
+      VaryZone: 0
+      ZoneCenter: 0.72
+      ZoneWidth: 0.28
+      PerfectWidth: 0.087
+    - Name: Savage lunge
+      Required: 0
+      Damage: 13
+      TravelSeconds: 1.5
+      VaryZone: 1
+      ZoneCenter: 0.68
+      ZoneWidth: 0.27
+      PerfectWidth: 0.084
+  idle:
+  - {fileID: 5509244343589761743, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: -8958127694148628957, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 165438545663936061, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: -3622692162650443736, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 8420948956565224926, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 233365400010748865, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  strike:
+  - {fileID: -2476377205457780616, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 4360457970507270686, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 3908727766969183903, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: -3416913070628856893, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  death:
+  - {fileID: 807159380683586251, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 526332544064709162, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: -3104912498342446416, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 8831058548159708920, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 1773848267398424807, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 3199385302276624052, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: -6477376024730838649, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 4121463078843774579, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+  - {fileID: 4358230075009181159, guid: 849a88fcd9119fb4b902d867e27fcefd, type: 3}
+--- !u!1 &8467360089790879411
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7922161291408438589}
+  - component: {fileID: 9115776484589163655}
+  - component: {fileID: 3099490487958082669}
+  m_Layer: 0
+  m_Name: Count Cazimir
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7922161291408438589
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467360089790879411}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 135, y: -0.26734993, z: 0}
+  m_LocalScale: {x: 1.87, y: 1.87, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1207368174138848051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &9115776484589163655
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467360089790879411}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 14
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -534358887, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 1
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2.56, y: 2.56}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &3099490487958082669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467360089790879411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 043817dc22fa44869092ea6dafcb910b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CastleMonster
+  settings:
+    EnemyName: Count Cazimir
+    MaxHealth: 100
+    EnemyHealth: 80
+    AttackDamage: 20
+    PotionCount: 2
+    HealAmount: 30
+    DefenceCharge: 0.35
+    PerfectBonus: 0.15
+    ReadySeconds: 0.8
+    FeedbackSeconds: 0.65
+    Attacks:
+    - Name: "Vampire\u2019s grasp"
+      Required: 0
+      Damage: 16
+      TravelSeconds: 0.98
+      VaryZone: 1
+      ZoneCenter: 0.64
+      ZoneWidth: 0.155
+      PerfectWidth: 0.048
+    - Name: Crimson tide
+      Required: 1
+      Damage: 18
+      TravelSeconds: 0.93
+      VaryZone: 1
+      ZoneCenter: 0.72
+      ZoneWidth: 0.145
+      PerfectWidth: 0.045
+    - Name: Midnight feast
+      Required: 0
+      Damage: 20
+      TravelSeconds: 0.88
+      VaryZone: 1
+      ZoneCenter: 0.68
+      ZoneWidth: 0.135
+      PerfectWidth: 0.042
+  idle:
+  - {fileID: -534358887, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -2103999550, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -1615049436, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -1198529634, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -139938989, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  strike:
+  - {fileID: -1244940202, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: 451957346, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -117948433, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -1791350125, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: 1598697325, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  death:
+  - {fileID: -1669943019, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -1985016658, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -1557633660, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: 46050857, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: 403874895, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+  - {fileID: -1779985964, guid: 08841aaa7149456fa6e06d0cd0ab9dca, type: 3}
+--- !u!1001 &4391010769174435314
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1207368174138848051}
+    m_Modifications:
+    - target: {fileID: 868448826426865233, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 868448826426865233, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1157737050801930620, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 1157737050801930620, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1157737050801930620, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 1772774547707562085, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1772774547707562085, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2456958408835167396, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_Name
+      value: CombatHud
+      objectReference: {fileID: 0}
+    - target: {fileID: 2456958408835167396, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5815502056873599690, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+--- !u!114 &7799515032588945563 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5822433719654686057, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+  m_PrefabInstance: {fileID: 4391010769174435314}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3413150667aaaa046b0dd6affe6e8d18, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!224 &8359530449110953092 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 5256551377808619894, guid: dde9918eb6ae2594a84dd9c21f3e2d62, type: 3}
+  m_PrefabInstance: {fileID: 4391010769174435314}
+  m_PrefabAsset: {fileID: 0}
