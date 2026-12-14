@@ -13,7 +13,7 @@ namespace Blooddeep.Combat
         public CombatStage Stage => stage;
 
         public CombatSession Battle { get; private set; }
-        public bool IsAttacking => strike != null && strike.Playing;
+        public bool IsAttacking => motion != null && motion.Attacking;
         public event Action<CombatSession> BattleEnded;
         public event Action<AttackPattern> SweepStarted;
 
@@ -26,10 +26,12 @@ namespace Blooddeep.Combat
         private bool potionSelected;
         private string notice;
         private int? initialHealth;
-        private PlayerStrike strike;
+        private PlayerCombatMotion motion;
+        private CombatAudio sounds;
 
         private void Awake()
         {
+            sounds = GetComponent<CombatAudio>();
             defence = new InputAction("React", InputActionType.PassThrough);
             defence.AddBinding("<Keyboard>/e");
             defence.AddBinding("<Keyboard>/q");
@@ -69,7 +71,7 @@ namespace Blooddeep.Combat
         public void BeginBattle(CombatSettings encounter, int? startingHealth = null)
         {
             Battle = new CombatSession(encounter, startingHealth);
-            strike?.Reset();
+            motion?.Reset();
             settings = encounter;
             Battle.SweepStarted += attack => SweepStarted?.Invoke(attack);
             initialHealth = startingHealth;
@@ -103,9 +105,11 @@ namespace Blooddeep.Combat
             }
 
             var keys = Keyboard.current;
+            if (motion != null && motion.AdvanceDefence(Time.deltaTime))
+                sounds?.Land();
             if (IsAttacking)
             {
-                if (strike.Advance(Time.deltaTime))
+                if (motion.AdvanceStrike(Time.deltaTime))
                     DealDamage();
             }
             else if (Battle.Finished)
@@ -128,7 +132,14 @@ namespace Blooddeep.Combat
                 {
                     double beforePress = Math.Clamp(pressedAt - previous, 0, seconds);
                     Battle.Advance(beforePress * Time.timeScale);
-                    Battle.React(pendingKey.Value);
+                    if (Battle.Phase == CombatPhase.Defending)
+                    {
+                        var input = pendingKey.Value;
+                        Battle.React(input);
+                        sounds?.React(input, Battle.Result);
+                        if (PrepareMotion())
+                            motion.Begin(stage, input, Battle.Result);
+                    }
                     pendingKey = null;
                     seconds -= beforePress;
                 }
@@ -140,6 +151,14 @@ namespace Blooddeep.Combat
             hud.Render(Battle, potionSelected, notice, allowRematch, IsAttacking);
             if (Battle.Finished && !IsAttacking)
                 BattleEnded?.Invoke(Battle);
+        }
+
+        private bool PrepareMotion()
+        {
+            if (!stage.Player || !stage.Player.sprite || !stage.Enemy || !stage.PlayerStride || !stage.PlayerSlash)
+                return false;
+            motion ??= new PlayerCombatMotion(stage, transform);
+            return true;
         }
 
         private void ReadMenu(Keyboard keys)
@@ -158,11 +177,8 @@ namespace Blooddeep.Combat
                     return;
                 notice = $"Potion restored {Battle.Health - hp} HP";
             }
-            else if (stage.Player && stage.Enemy && stage.PlayerStride && stage.PlayerSlash)
-            {
-                strike ??= new PlayerStrike(stage, transform);
-                strike.Begin(stage.Player, stage.Enemy);
-            }
+            else if (PrepareMotion())
+                motion.Begin(stage);
             else
                 DealDamage();
             potionSelected = false;
@@ -184,7 +200,7 @@ namespace Blooddeep.Combat
 
         private void OnDisable()
         {
-            strike?.Reset();
+            motion?.Reset();
             pendingKey = null;
             defence.Disable();
             if (hud)
@@ -193,7 +209,7 @@ namespace Blooddeep.Combat
 
         private void OnDestroy()
         {
-            strike?.Dispose();
+            motion?.Dispose();
             defence.Dispose();
         }
     }

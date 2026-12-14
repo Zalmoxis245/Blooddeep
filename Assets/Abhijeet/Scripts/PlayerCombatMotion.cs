@@ -4,7 +4,7 @@ using Object = UnityEngine.Object;
 
 namespace Blooddeep.Combat
 {
-    internal sealed class PlayerStrike : IDisposable
+    internal sealed class PlayerCombatMotion : IDisposable
     {
         private const float WindUp = 0.12f;
         private const float Impact = 0.29f;
@@ -22,10 +22,14 @@ namespace Blooddeep.Combat
         private float height;
         private float travel;
         private float elapsed;
+        private Vector3 scale;
+        private Defence? reaction;
+        private DefenceResult result;
+        private const float Landing = 0.42f;
 
-        public bool Playing { get; private set; }
+        public bool Attacking => player && !reaction.HasValue;
 
-        public PlayerStrike(CombatStage stage, Transform owner)
+        public PlayerCombatMotion(CombatStage stage, Transform owner)
         {
             // BrenusStride has ten columns. Frames 8–14 take one full forward step.
             for (int i = 0; i < steps.Length; i++)
@@ -49,24 +53,99 @@ namespace Blooddeep.Combat
             slash.enabled = false;
         }
 
-        public void Begin(SpriteRenderer attacker, SpriteRenderer target)
+        public void Begin(CombatStage stage, Defence? input = null, DefenceResult outcome = DefenceResult.None)
         {
-            player = attacker;
-            enemy = target;
+            Reset();
+            player = stage.Player;
+            enemy = stage.Enemy;
+            reaction = input;
+            result = outcome;
             origin = player.transform.position;
             rotation = player.transform.rotation;
+            scale = player.transform.localScale;
             restingPose = player.sprite;
             enemyColor = enemy.color;
             height = player.bounds.size.y;
             travel = Mathf.Max(0, enemy.transform.position.x - origin.x - height * 0.76f);
             slash.sortingOrder = Mathf.Max(player.sortingOrder, enemy.sortingOrder) + 1;
             slash.transform.localScale = Vector3.one * (height * 0.87f);
+            slash.color = Color.white;
             elapsed = 0;
-            Playing = true;
+        }
+
+        // Defence plays alongside the sweep so the timing bar keeps its original clock.
+        public bool AdvanceDefence(float seconds)
+        {
+            if (!player || !reaction.HasValue)
+                return false;
+
+            float previous = elapsed;
+            elapsed += seconds;
+            if (reaction == Defence.Parry)
+            {
+                Parry();
+                return false;
+            }
+
+            Jump();
+            return previous < Landing && elapsed >= Landing;
+        }
+
+        private void Jump()
+        {
+            const float liftOff = 0.045f;
+            const float settle = 0.1f;
+            if (elapsed >= Landing + settle)
+            {
+                Reset();
+                return;
+            }
+
+            float t = Mathf.InverseLerp(liftOff, Landing, elapsed);
+            float arcHeight = 4 * t * (1 - t);
+            float crouch = Mathf.Clamp01(1 - Mathf.Abs(elapsed - liftOff) / liftOff)
+                + Mathf.Clamp01(1 - Mathf.Abs(elapsed - Landing) / settle);
+            float lift = result == DefenceResult.Miss ? 0.24f : 0.58f;
+            player.sprite = steps[Mathf.RoundToInt(t * (steps.Length - 1))];
+            player.transform.localScale = new Vector3(scale.x, scale.y * (1 - 0.12f * crouch), scale.z);
+            player.transform.position = origin + height * new Vector3(-0.11f * arcHeight,
+                lift * arcHeight - 0.06f * crouch);
+            player.transform.rotation = Quaternion.Euler(0, 0, (1 - 2 * t) * arcHeight * 18) * rotation;
+        }
+
+        private void Parry()
+        {
+            const float duration = 0.35f;
+            if (elapsed >= duration)
+            {
+                Reset();
+                return;
+            }
+
+            bool blocked = result != DefenceResult.Miss;
+            float brace = Mathf.SmoothStep(0, 1, elapsed / 0.055f);
+            float recoil = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.055f, 0.16f, elapsed));
+            float hold = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.16f, duration, elapsed));
+            float step = (0.16f * brace - (blocked ? 0.21f : 0.33f) * recoil) * hold;
+            player.sprite = steps[0];
+            player.transform.position = origin + height * new Vector3(step, -0.035f * hold);
+            player.transform.rotation = Quaternion.Euler(0, 0, (recoil * 12 - brace * 8) * hold) * rotation;
+            player.transform.localScale = new Vector3(scale.x, scale.y * (1 - 0.07f * hold), scale.z);
+
+            int frame = (int)(elapsed / 0.026f);
+            slash.enabled = blocked && frame < arc.Length;
+            if (slash.enabled)
+            {
+                slash.sprite = arc[frame];
+                slash.transform.position = player.transform.position + Vector3.right * (0.12f * height);
+                slash.transform.localScale = new Vector3(0.28f * height, 1.1f * height, 1);
+                slash.color = result == DefenceResult.Perfect
+                    ? new Color32(255, 214, 92, 255) : new Color32(153, 225, 255, 255);
+            }
         }
 
         // Return true once, when the bright contact frame crosses the enemy.
-        public bool Advance(float seconds)
+        public bool AdvanceStrike(float seconds)
         {
             float previous = elapsed;
             elapsed += Mathf.Min(seconds, 0.05f);
@@ -105,17 +184,17 @@ namespace Blooddeep.Combat
 
         public void Reset()
         {
-            if (!Playing)
-                return;
-            Playing = false;
             slash.enabled = false;
             if (player)
             {
                 player.transform.SetPositionAndRotation(origin, rotation);
+                player.transform.localScale = scale;
                 player.sprite = restingPose;
             }
             if (enemy)
                 enemy.color = enemyColor;
+            player = null;
+            enemy = null;
         }
 
         public void Dispose()

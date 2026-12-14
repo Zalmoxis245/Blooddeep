@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 91038436}
   - component: {fileID: 91038437}
+  - component: {fileID: 91038438}
   m_Layer: 0
   m_Name: CombatManager
   m_TagString: Untagged
@@ -206,6 +207,25 @@ MonoBehaviour:
     PlayerStride: {fileID: 2800000, guid: d4f4ea69ec6e46a092981a3a3d57e26c, type: 3}
     PlayerSlash: {fileID: 2800000, guid: f312f3bb00e94957aab70b8c6b779b2c, type: 3}
   hud: {fileID: 723000117}
+--- !u!114 &91038438
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 91038434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bb21a40faa340ff9844d784ee77d2d9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Blooddeep.Combat.CombatAudio
+  battleTheme: {fileID: 8300000, guid: 3444379189294038bca1466ab4aff484, type: 3}
+  parry: {fileID: 8300000, guid: 328c274ede9440a698272f352c56ba6a, type: 3}
+  perfectParry: {fileID: 8300000, guid: 92ab6999b8304f249ef993244b9dd4b4, type: 3}
+  jump: {fileID: 8300000, guid: a171c20f60df4547b98da0af430bb84a, type: 3}
+  landing: {fileID: 8300000, guid: 38c2fa97aa454a50a41093770b300d71, type: 3}
+  musicVolume: 0.22
+  effectsVolume: 0.85
 --- !u!1 &243980761
 GameObject:
   m_ObjectHideFlags: 0
