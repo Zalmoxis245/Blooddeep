@@ -1,0 +1,154 @@
+using System.Collections;
+using UnityEngine;
+using Blooddeep.Combat;
+
+namespace BloodDeep.Afonso
+{
+    [DefaultExecutionOrder(100)]
+    public sealed class DepthRooms : MonoBehaviour
+    {
+        ExplorationHUD hud;
+        BrenusMovement move;
+        RouteDetails sound;
+        CombatManager combat;
+        Camera cam;
+        SpriteRenderer gate,seal,relic,treasure,star;
+        CastleMonster[] guards;
+        readonly int[] sequence={1,0,2};
+        int progress;
+        ShatteredGrace grace;
+        SpikeHall spikes;
+        SpriteRenderer shortcut,treasury;
+        bool eliteDown;
+        bool TrialDone => spikes && spikes.Cleared && spikes.enabled;
+        bool CanLoot => TrialDone && eliteDown;
+        bool key,looted,hint,won,fighting;
+        public bool HasSeal => key;
+        bool Solved => progress==3;
+        public bool Allows(Vector2 p) => (TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
+        void Awake(){
+            hud=GetComponent<ExplorationHUD>();move=GetComponent<BrenusMovement>();
+            sound=GetComponent<RouteDetails>();
+            grace=gameObject.AddComponent<ShatteredGrace>();
+        }
+        void Start(){
+            combat=FindFirstObjectByType<CombatManager>();
+            combat.Stage.Player=GetComponent<SpriteRenderer>();
+            cam=Camera.main;
+            spikes=GetComponent<SpikeHall>();
+            shortcut=sound.Mark("Spike seal",7,new Vector2(52,6.5f));
+            treasury=sound.Mark("Knight seal",7,new Vector2(60.7f,13.5f));
+            shortcut.color=treasury.color=new Color(1,.28f,.25f);
+            shortcut.transform.localScale=new Vector3(1.5f,1,1);
+            treasury.transform.localScale=new Vector3(.7f,2.5f,1);
+            guards=FindObjectsByType<CastleMonster>(FindObjectsSortMode.None);
+            gate=sound.Mark("Warden gate",7,new Vector2(60.7f,-.5f));
+            seal=sound.Mark("Rune lock",7,new Vector2(60.7f,-14.5f));
+            gate.color=new Color(1,.32f,.28f);seal.color=new Color(.25f,1,.9f);
+            gate.transform.localScale=seal.transform.localScale=new Vector3(.65f,2.2f,1);
+            relic=sound.Mark("Warden key",9,new Vector2(72,-13));
+            treasure=sound.Mark("Reliquary",7,new Vector2(72,14));
+            star=sound.Mark("Prisoner's inscription",6,new Vector2(32,-14));
+        }
+        public string Objective(){
+            var p=transform.position;
+            if(!TrialDone && p.y>3 && p.x>45)return "West hall, then north";
+            if(p.y>=8 && !TrialDone)return "Clear both spike rows";
+            if(p.y>=8 && !eliteDown)return "Defeat the Blood Knight";
+            if(p.y>=8 && !looted)return "Open the eastern chest";
+            if(won)return "Dungeon Depths cleared";
+            if(key)return "Defeat the eastern Warden";
+            if(Solved)return "Take the key to the east";
+            if(transform.position.y< -8)return hint?"Runes  II   /   I   /   III":"Read the prisoner's note";
+            return "Head south to the cells";
+        }
+        public string Prompt(){
+            Vector2 p=transform.position;
+            if(!TrialDone && p.y>3 && p.x>49 && p.x<55)return "Check sealed stairs";
+            if(Vector2.Distance(p,new Vector2(32,-14))<2.4f)return "Read prisoner's note";
+            if(!Solved && Mathf.Abs(p.y+14)<1.9f){
+                for(int i=0;i<3;i++)if(Mathf.Abs(p.x-48-i*4)<1.7f)
+                    return "Press rune "+new[]{"I","II","III"}[i]+"   ("+progress+"/3)";
+            }
+            if(!key&&!won&&Vector2.Distance(p,new Vector2(72,-14))<2.5f)return "Take the Warden key";
+            if(CanLoot&&!looted&&Vector2.Distance(p,new Vector2(72,14))<2.5f)return "Open the reliquary";
+            if(p.x>57&&p.x<61 && Mathf.Abs(p.y)<2&&!key&&!won)return "Check Warden gate";
+            if(p.x>57&&p.x<61 && Mathf.Abs(p.y+14)<2&&!Solved)return "Check rune lock";
+            return null;
+        }
+        public void Use(){
+            if(Prompt()==null)return;
+            Vector2 p=transform.position;
+            if(p.y>3 && !TrialDone){hud.Notify("Clear the spike trials north of the western hall.");return;}
+            if(p.x<40){
+                hint=true; sound.Cue("Page");hud.Notify("The prisoner's note    /    II, then I, then III.");return;
+            }
+            if(p.x<58){
+                int n=Mathf.RoundToInt((p.x-48)/4);
+                if(n!=sequence[progress]){progress=0;sound.Cue("Impact");hud.Notify("Runes reset. Read the note in the cells.");return;}
+                progress++;sound.Cue("Brass");
+                if(Solved){seal.enabled=false;hud.Notify("The eastern rune lock opens.");}
+                else hud.Notify("Rune lit    "+progress+" / 3");
+                return;
+            }
+            if(p.x<62){KeyHint();return;}
+            if(p.y>0){
+                if(!CanLoot || looted)return;
+                looted=true;treasure.sprite=sound.Icon(8);hud.potions++;
+                grace.Collect();sound.Cue("Brass");
+                hud.Notify("+1 potion and Shattered Grace   /   F to equip in battle");
+            }
+            else{key=true;gate.enabled=relic.enabled=false;sound.Cue("Brass");hud.Notify("Warden key acquired. The central east gate opens.");}
+        }
+        public void KeyHint(){
+            hud.Notify(won?"The Warden has fallen.":key?"The Warden gate is open. Return to the middle passage.":
+                Solved?"Take the Warden key in the southeast chamber.":"Read the note in the southern cells to open the rune lock.");
+        }
+        void LateUpdate(){
+            shortcut.enabled=!TrialDone;
+            treasury.enabled=!CanLoot;
+            if(fighting||!move.enabled||!hud.enabled)return;
+            Vector2 p=transform.position;
+            foreach(var g in guards){
+                if(!g || !g.gameObject.activeSelf)continue;
+                var pos=g.transform.position;
+                if(pos.x>65 && !key)continue;
+                if(pos.y>8 && !TrialDone)continue;
+                if(Mathf.Abs(p.x-(pos.x-2))<7.9f && Mathf.Abs(p.y-(pos.y+.4f))<5.05f){
+                    StartCoroutine(Battle(g));break;
+                }
+            }
+        }
+        IEnumerator Battle(CastleMonster g){
+            fighting=true;move.enabled=false;hud.enabled=false;
+            var origin=transform.position;var view=cam.transform.position;float zoom=cam.orthographicSize;
+            var target=g.transform.position;
+            target.x-=3.6f;target.y=Mathf.Round(target.y)-.5f;
+            var focus=target+new Vector3(1.8f,0,-10);
+            combat.Stage.Player.flipX=false;combat.Stage.Enemy=g.Art;
+            yield return Pan(target,focus,Mathf.Max(2.7f,3.6f/cam.aspect));
+            var s=g.Settings;s.MaxHealth=hud.maxHealth;s.PotionCount=hud.potions;s.HealAmount=hud.healing;
+            grace.Begin();combat.BeginBattle(s,hud.health);combat.enabled=true;
+            while(combat.Battle.Phase!=CombatPhase.Victory || combat.IsAttacking){
+                g.ShowAttack(combat.Battle);yield return null;
+            }
+            combat.enabled=false;hud.health=combat.Battle.Health;hud.potions=combat.Battle.Potions;
+            yield return g.Fall();
+            if(target.y>8)eliteDown=true;
+            if(target.x>65){won=true;key=false;}
+            yield return Pan(origin,view,zoom);
+            hud.enabled=true;move.enabled=true;fighting=false;
+            hud.Notify(won?"The Warden has fallen. Dungeon Depths cleared.":s.EnemyName+" defeated.");
+        }
+        IEnumerator Pan(Vector3 goal,Vector3 cameraGoal,float size){
+            var start=transform.position;var from=cam.transform.position;float z=cam.orthographicSize;
+            for(float t=0;t<1;){
+                t=Mathf.Min(1,t+Time.deltaTime*2.4f);float k=Mathf.SmoothStep(0,1,t);
+                transform.position=Vector3.Lerp(start,goal,k);
+                cam.transform.position=Vector3.Lerp(from,cameraGoal,k);
+                cam.orthographicSize=Mathf.Lerp(z,size,k);yield return null;
+            }
+        }
+    }
+}
+

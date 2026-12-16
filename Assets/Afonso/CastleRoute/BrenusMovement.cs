@@ -28,6 +28,7 @@ namespace BloodDeep.Afonso
         private void Start()
         {
             // The HUD takes its portrait from the original sprite in Awake.
+            StartDepths();
             var sheet = Resources.Load<Texture2D>("BrenusStride");
             if (!sheet || sheet.width != 1500 || sheet.height != 300)
             {
@@ -81,8 +82,11 @@ namespace BloodDeep.Afonso
                    col < rows[row].Length && rows[row][col] == '.';
         }
 
+        private DepthRooms depths;
+        void StartDepths() => depths=GetComponent<DepthRooms>();
         private bool Fits(Vector2 p)
         {
+            if(depths && !depths.Allows(p))return false;
             return Open(p.x - Radius, p.y - Radius) && Open(p.x + Radius, p.y - Radius)
                 && Open(p.x - Radius, p.y + Radius) && Open(p.x + Radius, p.y + Radius);
         }
@@ -149,9 +153,10 @@ namespace BloodDeep.Afonso
             float halfWidth = Mathf.Min(width / 2, halfHeight * followCamera.aspect);
             followCamera.orthographicSize = halfHeight;
             followCamera.transform.position = new Vector3(
-                Mathf.Clamp(p.x + 2.6f, halfWidth, width - halfWidth), p.y * .58f, -10);
+                Mathf.Clamp(p.x + (DepthJourney.Inside ? 0f : 2.6f), halfWidth, width - halfWidth), DepthJourney.Inside ? Mathf.Clamp(p.y,-17f,17f) : p.y * .58f, -10);
         }
     }
 }
+
 
 

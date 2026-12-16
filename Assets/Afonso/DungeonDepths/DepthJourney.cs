@@ -1,0 +1,77 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Blooddeep.Combat;
+
+namespace BloodDeep.Afonso
+{
+    public sealed class DepthJourney : MonoBehaviour
+    {
+        public const string Scene = "DungeonDepths";
+        public const string Path = "Assets/Afonso/DungeonDepths/DungeonDepths.unity";
+        public static bool Inside => SceneManager.GetActiveScene().name==Scene;
+        class Carry {
+            public int hp,max,pots,heal,damage;
+            public bool letter,key,used;
+            public float master,wind,ambience,fire,steps,bell,effects,seconds;
+        }
+        static Carry pending;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Clear() => pending=null;
+        float opacity;
+        bool loading;
+        ExplorationHUD hud;
+        BrenusMovement move;
+        void Awake(){
+            hud=GetComponent<ExplorationHUD>();
+            move=GetComponent<BrenusMovement>();
+            if(!Inside || pending==null)return;
+            var a=pending; pending=null;
+            hud.health=a.hp;hud.maxHealth=a.max;hud.potions=a.pots;hud.healing=a.heal;
+            hud.hasLetter=a.letter;hud.hasKey=a.key;hud.unlocked=a.used;
+            hud.masterVolume=a.master;hud.wind=a.wind;hud.ambience=a.ambience;
+            hud.torches=a.fire;hud.footsteps=a.steps;hud.bell=a.bell;hud.soundEffects=a.effects;
+            hud.dodgeSeconds=a.seconds;hud.spikeDamage=a.damage;
+            opacity=1;
+        }
+        void Start(){
+            if(Inside){
+                hud.Notify("Dungeon Depths    /    Enter the great hall");
+                StartCoroutine(Fade(0));
+            }
+        }
+        public void Descend(){
+            if(loading || Inside || !hud.enabled || !move.enabled)return;
+            foreach(var guard in FindObjectsByType<CastleMonster>(FindObjectsSortMode.None))
+                if(guard.gameObject.activeInHierarchy){hud.Notify("Defeat the Count before descending.");return;}
+            if(!Application.CanStreamedLevelBeLoaded(Path)){
+                hud.Notify("Add DungeonDepths to the build scene list.");return;
+            }
+            loading=true;
+            pending=new Carry{hp=hud.health,max=hud.maxHealth,pots=hud.potions,heal=hud.healing,
+                letter=hud.hasLetter,key=hud.hasKey,used=hud.unlocked,master=hud.masterVolume,
+                wind=hud.wind,ambience=hud.ambience,fire=hud.torches,steps=hud.footsteps,
+                bell=hud.bell,effects=hud.soundEffects,seconds=hud.dodgeSeconds,damage=hud.spikeDamage};
+            StartCoroutine(Travel());
+        }
+        IEnumerator Travel(){
+            move.enabled=false; hud.enabled=false;
+            GetComponent<RouteDetails>().Cue("Bell");
+            yield return Fade(1);
+            yield return SceneManager.LoadSceneAsync(Path,LoadSceneMode.Single);
+        }
+        IEnumerator Fade(float goal){
+            while(opacity!=goal){
+                opacity=Mathf.MoveTowards(opacity,goal,Time.unscaledDeltaTime*1.65f);
+                yield return null;
+            }
+        }
+        void OnGUI(){
+            if(opacity<=0 || Event.current.type!=EventType.Repaint)return;
+            int depth=GUI.depth;var color=GUI.color;
+            GUI.depth=-100; GUI.color=new Color(0,0,0,opacity);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+            GUI.color=color;GUI.depth=depth;
+        }
+    }
+}

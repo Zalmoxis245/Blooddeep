@@ -54,6 +54,8 @@ namespace BloodDeep.Afonso
             for(int x=left+3;x<left+width-1;x+=4) Torch(x,top-1);
             for(int x=left+2;x<left+width-2;x+=5) Torch(x,top+height-2);
         }
+        public Sprite Icon(int index) => sprites[index];
+        public SpriteRenderer Mark(string title,int index,Vector2 p) => Place(title,index,p,1);
         void Awake()
         {
             hud=GetComponent<ExplorationHUD>();
@@ -70,6 +72,14 @@ namespace BloodDeep.Afonso
                 Debug.LogError("RouteLights must be a 640 by 64 texture.",this); return;
             }
             for(int i=0;i<10;i++)sprites[i]=Sprite.Create(sheet,new Rect(i*64,0,64,64),new Vector2(.5f,.5f),16,0,SpriteMeshType.FullRect);
+            if(DepthJourney.Inside){
+                for(int i=0;i<4;i++)for(int row=-1;row<=1;row++){
+                    if(i==0 && row!=0)continue;
+                    foreach(float dx in new[]{-6.5f,6.5f})foreach(float dy in new[]{-3.25f,4f})
+                        fires.Add(Place("Brazier",0,new Vector2(12+i*20+dx,14*row+dy),-12));
+                }
+                return;
+            }
             Room(20,6,18,13); Room(54,8,16,9); Room(73,5,16,15);
             Room(92,6,18,13); Room(113,7,16,11); Room(132,5,22,15);
             for(int x=39;x<53;x+=3){Torch(x,10);Torch(x,13);}
@@ -118,8 +128,8 @@ namespace BloodDeep.Afonso
                 glint.transform.localScale=keyLight.transform.localScale=lockLight.transform.localScale=Vector3.one*pulse;
                 glint.transform.position=Letter+Vector2.up*(1+.1f*Mathf.Sin(t*3));
             }
-            bool bridge=p.x>=39 && p.x<53;
-            float outside=p.x<19||bridge?1f:0f;
+            bool bridge=!DepthJourney.Inside && p.x>=39 && p.x<53;
+            float outside=!DepthJourney.Inside && (p.x<19||bridge)?1f:0f;
             float level=exploring?1f:.48f;
             float fade=Time.deltaTime*1.9f;
             outdoors=Mathf.Lerp(outdoors,outside*level,fade);
@@ -156,4 +166,5 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
 
