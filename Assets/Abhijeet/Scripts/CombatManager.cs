@@ -19,6 +19,8 @@ namespace Blooddeep.Combat
 
         [SerializeField] private CombatHud hud = null;
         private InputAction defence;
+        private InputAction resist;
+        private int pendingTaps;
         private Defence? pendingKey;
         private double pressedAt;
         private double lastUpdate;
@@ -35,7 +37,15 @@ namespace Blooddeep.Combat
             defence = new InputAction("React", InputActionType.PassThrough);
             defence.AddBinding("<Keyboard>/e");
             defence.AddBinding("<Keyboard>/q");
+            foreach (var key in "wasd")
+                defence.AddBinding($"<Keyboard>/{key}");
             defence.performed += RecordPress;
+            resist = new InputAction("Break grip", InputActionType.Button, "<Keyboard>/space");
+            resist.performed += _ =>
+            {
+                if (focused && Time.timeScale > 0 && Battle?.Phase == CombatPhase.Defending &&
+                    Battle.CurrentAttack.Grab) pendingTaps++;
+            };
         }
 
         private void OnEnable()
@@ -48,6 +58,7 @@ namespace Blooddeep.Combat
             }
             lastUpdate = InputState.currentTime;
             defence.Enable();
+            resist.Enable();
             hud.gameObject.SetActive(true);
             if (Battle != null)
                 hud.Render(Battle, potionSelected, notice, allowRematch);
@@ -78,6 +89,7 @@ namespace Blooddeep.Combat
             potionSelected = false;
             pendingKey = null;
             notice = null;
+            pendingTaps = 0;
             lastUpdate = InputState.currentTime;
             hud?.Render(Battle, potionSelected, notice, allowRematch);
         }
@@ -85,11 +97,18 @@ namespace Blooddeep.Combat
         private void RecordPress(InputAction.CallbackContext context)
         {
             if (!focused || Time.timeScale <= 0 || Battle?.Phase != CombatPhase.Defending ||
-                pendingKey.HasValue || !context.ReadValueAsButton())
+                Battle.CurrentAttack.Grab || pendingKey.HasValue || !context.ReadValueAsButton())
                 return;
 
             var keyboard = (Keyboard)context.control.device;
-            pendingKey = context.control == keyboard.eKey ? Defence.Parry : Defence.Jump;
+            var input = context.control == keyboard.eKey ? Defence.Parry :
+                context.control == keyboard.qKey ? Defence.Jump :
+                context.control == keyboard.wKey ? Defence.Up :
+                context.control == keyboard.aKey ? Defence.Left :
+                context.control == keyboard.sKey ? Defence.Down : Defence.Right;
+            if ((input >= Defence.Left) != Battle.CurrentAttack.Directional)
+                return;
+            pendingKey = input;
             pressedAt = context.time;
         }
 
@@ -101,6 +120,7 @@ namespace Blooddeep.Combat
             if (!focused || Time.timeScale <= 0 || Battle == null)
             {
                 pendingKey = null;
+                pendingTaps = 0;
                 return;
             }
 
@@ -114,7 +134,7 @@ namespace Blooddeep.Combat
             }
             else if (Battle.Finished)
             {
-                if (allowRematch && keys != null && keys.rKey.wasPressedThisFrame)
+                if (allowRematch && !Battle.Settings.Pursuit && keys != null && keys.rKey.wasPressedThisFrame)
                     BeginBattle(settings, initialHealth);
                 return;
             }
@@ -128,6 +148,19 @@ namespace Blooddeep.Combat
                 // Use event time instead of rounding a press up to the next rendered frame.
                 // Cap long stalls so a single hitch can't consume an entire defence.
                 double seconds = Math.Clamp(now - previous, 0, 0.1);
+                // Count press edges only. Holding the menu confirm key cannot clear a grab.
+                int taps = pendingTaps;
+                pendingTaps = 0;
+                while (taps-- > 0 && Battle.Phase == CombatPhase.Defending && Battle.CurrentAttack.Grab)
+                {
+                    Battle.Resist();
+                    if (Battle.Phase == CombatPhase.Feedback)
+                    {
+                        sounds?.React(Defence.Parry, Battle.Result);
+                        if (PrepareMotion()) motion.Begin(stage, Defence.Left, Battle.Result);
+                    }
+                    else sounds?.Land();
+                }
                 if (pendingKey.HasValue)
                 {
                     double beforePress = Math.Clamp(pressedAt - previous, 0, seconds);
@@ -193,6 +226,7 @@ namespace Blooddeep.Combat
 
         private void OnApplicationFocus(bool hasFocus)
         {
+            pendingTaps = 0;
             focused = hasFocus;
             lastUpdate = InputState.currentTime;
             pendingKey = null;
@@ -202,6 +236,8 @@ namespace Blooddeep.Combat
         {
             motion?.Reset();
             pendingKey = null;
+            pendingTaps = 0;
+            resist.Disable();
             defence.Disable();
             if (hud)
                 hud.gameObject.SetActive(false);
@@ -210,6 +246,7 @@ namespace Blooddeep.Combat
         private void OnDestroy()
         {
             motion?.Dispose();
+            resist.Dispose();
             defence.Dispose();
         }
     }

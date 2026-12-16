@@ -2,7 +2,7 @@ using System;
 
 namespace Blooddeep.Combat
 {
-    public enum Defence { Parry, Jump }
+    public enum Defence { Parry, Jump, Left, Up, Down, Right }
     public enum DefenceResult { None, Miss, Block, Perfect }
 
     [Serializable]
@@ -10,6 +10,12 @@ namespace Blooddeep.Combat
     {
         public string Name = "Rising punch";
         public Defence Required = Defence.Parry;
+        public int ArrowCount = 1;
+        public int RequiredTaps;
+        public bool Grab => RequiredTaps > 0;
+        public double BeatSeconds => TravelSeconds * .5;
+        public bool Directional => Required >= Defence.Left;
+        public string KeyLabel => "EQAWSD"[(int)Required].ToString();
         public int Damage = 10;
         public float TravelSeconds = 1.8f;
         public bool VaryZone = true;
@@ -42,6 +48,7 @@ namespace Blooddeep.Combat
     public sealed class CombatSettings
     {
         public string EnemyName = "Werewolf";
+        [NonSerialized] public bool Pursuit;
         public int MaxHealth = 100;
         public int EnemyHealth = 60;
         public int AttackDamage = 20;

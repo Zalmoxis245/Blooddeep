@@ -41,7 +41,7 @@ namespace BloodDeep.Afonso
             shortcut.color=treasury.color=new Color(1,.28f,.25f);
             shortcut.transform.localScale=new Vector3(1.5f,1,1);
             treasury.transform.localScale=new Vector3(.7f,2.5f,1);
-            guards=FindObjectsByType<CastleMonster>(FindObjectsSortMode.None);
+            guards=DepthGuards.Populate(FindObjectsByType<CastleMonster>(FindObjectsSortMode.None));
             gate=sound.Mark("Warden gate",7,new Vector2(60.7f,-.5f));
             seal=sound.Mark("Rune lock",7,new Vector2(60.7f,-14.5f));
             gate.color=new Color(1,.32f,.28f);seal.color=new Color(.25f,1,.9f);
@@ -112,7 +112,7 @@ namespace BloodDeep.Afonso
             foreach(var g in guards){
                 if(!g || !g.gameObject.activeSelf)continue;
                 var pos=g.transform.position;
-                if(pos.x>65 && !key)continue;
+                if(pos.x>65 && (pos.y < -8 ? !Solved : !key))continue;
                 if(pos.y>8 && !TrialDone)continue;
                 if(Mathf.Abs(p.x-(pos.x-2))<7.9f && Mathf.Abs(p.y-(pos.y+.4f))<5.05f){
                     StartCoroutine(Battle(g));break;
@@ -135,7 +135,7 @@ namespace BloodDeep.Afonso
             combat.enabled=false;hud.health=combat.Battle.Health;hud.potions=combat.Battle.Potions;
             yield return g.Fall();
             if(target.y>8)eliteDown=true;
-            if(target.x>65){won=true;key=false;}
+            if(target.x>65 && Mathf.Abs(target.y)<5){won=true;key=false;}
             yield return Pan(origin,view,zoom);
             hud.enabled=true;move.enabled=true;fighting=false;
             hud.Notify(won?"The Warden has fallen. Dungeon Depths cleared.":s.EnemyName+" defeated.");
@@ -151,4 +151,3 @@ namespace BloodDeep.Afonso
         }
     }
 }
-

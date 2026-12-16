@@ -43,13 +43,13 @@ namespace Blooddeep.Combat
 
         public void React(Defence input, DefenceResult result)
         {
-            if (input == Defence.Jump || result == DefenceResult.Miss)
+            if (input != Defence.Parry || result == DefenceResult.Miss)
             {
                 // Skip the quiet lead-in so the rush peaks during takeoff.
                 effects.clip = jump;
                 effects.time = 0.12f;
-                effects.pitch = input == Defence.Jump ? 1.55f : 2f;
-                effects.volume = effectsVolume * (input == Defence.Jump ? 0.85f : 0.45f);
+                effects.pitch = input != Defence.Parry ? 1.55f : 2f;
+                effects.volume = effectsVolume * (input != Defence.Parry ? 0.85f : 0.45f);
                 effects.Play();
                 return;
             }

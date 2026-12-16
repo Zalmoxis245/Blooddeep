@@ -33,16 +33,57 @@ namespace Blooddeep.Combat
         private bool lastSelection;
         private bool lastAttacking;
 
+        private ArrowCue arrows;
+        private GrabMeter grip;
+        private int lastTaps;
+        private int lastNote;
+
         public void Render(CombatSession battle, bool potionSelected, string notice, bool allowRematch,
             bool attacking = false)
         {
             action.SetValueWithoutNotify((float)battle.Charge);
             parry.SetValueWithoutNotify((float)battle.Marker);
 
-            if (battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection &&
-                attacking == lastAttacking)
+            bool directional = !attacking && battle.CurrentAttack.Directional &&
+                (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
+                 battle.Phase == CombatPhase.Feedback);
+            if (directional && !arrows)
+            {
+                arrows = new GameObject("Directional ward", typeof(RectTransform), typeof(CanvasRenderer))
+                    .AddComponent<ArrowCue>();
+                arrows.raycastTarget = false;
+                var rect = arrows.rectTransform;
+                rect.SetParent(parry.transform.parent, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0);
+                rect.anchoredPosition = new Vector2(0, 58);
+                rect.sizeDelta = new Vector2(620, 52);
+            }
+            if (arrows) arrows.gameObject.SetActive(directional);
+            if (directional) arrows.Display(battle);
+
+            bool grabbed = !attacking && battle.CurrentAttack.Grab &&
+                (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
+                 battle.Phase == CombatPhase.Feedback);
+            if (grabbed && !grip)
+            {
+                grip = new GameObject("Grip meter", typeof(RectTransform), typeof(CanvasRenderer))
+                    .AddComponent<GrabMeter>();
+                grip.raycastTarget = false;
+                var rect = grip.rectTransform;
+                rect.SetParent(parry.transform.parent, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0);
+                rect.anchoredPosition = new Vector2(0, 58);
+                rect.sizeDelta = new Vector2(580, 44);
+            }
+            if (grip) grip.gameObject.SetActive(grabbed);
+            if (grabbed) grip.Display(battle);
+
+            if (lastTaps == battle.Taps && battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection &&
+                attacking == lastAttacking && lastNote == battle.Note)
                 return;
 
+            lastTaps = battle.Taps;
+            lastNote = battle.Note;
             lastBattle = battle;
             lastPhase = battle.Phase;
             lastSelection = potionSelected;
@@ -59,7 +100,7 @@ namespace Blooddeep.Combat
             var a = battle.CurrentAttack;
             bool timing = lastPhase == CombatPhase.Defending || lastPhase == CombatPhase.Feedback;
             bool preview = lastPhase == CombatPhase.Ready && !attacking;
-            parry.gameObject.SetActive(timing || preview);
+            parry.gameObject.SetActive(!grabbed && !directional && (timing || preview));
             parry.handleRect.gameObject.SetActive(timing);
             choices.SetActive(lastPhase == CombatPhase.PlayerTurn && !attacking);
             if (timing || preview)
@@ -81,6 +122,21 @@ namespace Blooddeep.Combat
             {
                 case CombatPhase.Ready:
                 case CombatPhase.Defending:
+                    if (grabbed)
+                    {
+                        message.color = new Color32(255, 189, 93, 255);
+                        message.text = preview ? "CAZIMIR REACHES FOR YOU" : "TAP  [SPACE]  RAPIDLY";
+                        hint.text = preview ? "Get ready to break his grip" :
+                            $"Break free    {battle.Taps} / {a.RequiredTaps}    before the red bar empties";
+                        break;
+                    }
+                    if (directional)
+                    {
+                        message.color = new Color32(255, 203, 99, 255);
+                        message.text = $"[{a.KeyLabel}]  {a.Required.ToString().ToUpperInvariant()}     {battle.Note + 1} / {a.ArrowCount}";
+                        hint.text = $"{a.Name}    /    WASD   •   Hit each arrow at the gold mark";
+                        break;
+                    }
                     // Keep the cue in one place from the warning through the entire sweep.
                     message.color = jump ? jumpColor : parryColor;
                     message.text = key;
@@ -88,6 +144,15 @@ namespace Blooddeep.Combat
                         ? $"{notice}    |    {a.Name}" : a.Name;
                     break;
                 case CombatPhase.Feedback:
+                    if (grabbed)
+                    {
+                        bool caught = battle.Result == DefenceResult.Miss;
+                        message.text = caught ? $"Crushed   -{a.Damage} HP" :
+                            battle.Result == DefenceResult.Perfect ? "Perfect escape!" : "Broke free!";
+                        hint.text = caught ? $"Only {battle.Taps} / {a.RequiredTaps} taps" :
+                            $"+{battle.ChargeGained * 100:0}% action";
+                        break;
+                    }
                     ShowResult(battle);
                     break;
                 case CombatPhase.PlayerTurn:
@@ -99,6 +164,12 @@ namespace Blooddeep.Combat
                     hint.text = "WASD to select    Space to confirm";
                     break;
                 default:
+                    if (s.Pursuit)
+                    {
+                        message.text = lastPhase == CombatPhase.Victory ? "Cazimir wounded" : "Overpowered";
+                        hint.text = "The Count escapes into the depths";
+                        break;
+                    }
                     message.text = lastPhase == CombatPhase.Victory ? "Victory" : "Defeat";
                     hint.text = allowRematch ? "R to retry" : "";
                     break;
@@ -114,7 +185,7 @@ namespace Blooddeep.Combat
                 if (!battle.Attempt.HasValue)
                     hint.text = "Missed";
                 else if (battle.Attempt != a.Required)
-                    hint.text = a.Required == Defence.Jump ? "Jump with Q" : "Parry with E";
+                    hint.text = a.Directional ? $"Wrong direction   /   Use {a.KeyLabel}" : a.Required == Defence.Jump ? "Jump with Q" : "Parry with E";
                 else
                     hint.text = battle.Marker < a.ZoneCenter ? "Too early" : "Too late";
                 return;

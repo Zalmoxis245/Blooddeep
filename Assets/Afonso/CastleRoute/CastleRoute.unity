@@ -438,8 +438,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f146f5e8b445ab36cef2d01045bc150f, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   followCamera: {fileID: 1942566821}
   walkable: {fileID: 4900000, guid: f16b58003a87eca637101c9c3f1e553e, type: 3}
   speed: 5.1
@@ -453,15 +453,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7731ddb520cb43a891d686560407bbfc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
+  masterVolume: 0.25
+  wind: 0.36
+  ambience: 0.28
+  torches: 0.43
+  footsteps: 0.34
+  bell: 0.37
+  soundEffects: 0.51
+  dodgeSeconds: 1.4
+  spikeDamage: 15
   maxHealth: 100
   health: 100
   potions: 2
   healing: 30
   hasLetter: 0
   hasKey: 0
-  objectiveOverride:
+  objectiveOverride: 
 --- !u!1001 &1681509140778736292
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -512,15 +521,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5147192987909793274, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
       propertyPath: road
-      value:
+      value: 
       objectReference: {fileID: 1634118919}
     - target: {fileID: 5147192987909793274, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
       propertyPath: movement
-      value:
+      value: 
       objectReference: {fileID: 2120134386}
     - target: {fileID: 5147192987909793274, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
       propertyPath: trackingCamera
-      value:
+      value: 
       objectReference: {fileID: 1942566821}
     - target: {fileID: 6246973767431598239, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
       propertyPath: m_Name

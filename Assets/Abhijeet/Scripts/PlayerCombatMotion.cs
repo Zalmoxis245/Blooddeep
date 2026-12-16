@@ -87,6 +87,24 @@ namespace Blooddeep.Combat
                 return false;
             }
 
+            if (reaction.Value >= Defence.Left)
+            {
+                if (elapsed >= .36f) Reset();
+                else
+                {
+                    float t = elapsed / .36f;
+                    float step = Mathf.Sin(Mathf.PI * t);
+                    Vector3 delta = reaction == Defence.Left ? Vector3.left :
+                        reaction == Defence.Right ? Vector3.right :
+                        reaction == Defence.Up ? Vector3.up : Vector3.down * .35f;
+                    player.sprite = steps[Mathf.RoundToInt(t * (steps.Length - 1))];
+                    player.transform.position = origin + delta * (height * step * .44f);
+                    player.transform.localScale = new Vector3(scale.x,
+                        scale.y * (1 + Mathf.Min(0, delta.y) * step), scale.z);
+                }
+                return false;
+            }
+
             Jump();
             return previous < Landing && elapsed >= Landing;
         }

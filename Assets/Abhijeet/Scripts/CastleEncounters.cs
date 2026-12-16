@@ -59,32 +59,61 @@ namespace Blooddeep.Combat
             float zoom = Mathf.Max(2.7f, 3.6f / trackingCamera.aspect);
             yield return FrameBattle(stance, focus, zoom, tint * new Color(0.52f, 0.54f, 0.68f));
 
-            var settings = guard.Settings;
+            bool count = nextGuard == guards.Length - 1;
+            var settings = count ? FirstDuel(guard.Settings) : guard.Settings;
             settings.MaxHealth = inventory.maxHealth;
             settings.PotionCount = inventory.potions;
             settings.HealAmount = inventory.healing;
             combat.BeginBattle(settings, inventory.health);
             combat.enabled = true;
 
-            // CombatManager owns retries and starts each one with the entry inventory.
-            while (combat.Battle.Phase != CombatPhase.Victory || combat.IsAttacking)
+            // Only the first duel with Cazimir advances the story on defeat.
+            while (combat.IsAttacking || !(count ? combat.Battle.Finished :
+                combat.Battle.Phase == CombatPhase.Victory))
             {
                 guard.ShowAttack(combat.Battle);
                 yield return null;
             }
 
+            bool won = combat.Battle.Phase == CombatPhase.Victory;
+            if (count) yield return new WaitForSeconds(1.15f);
             combat.enabled = false;
             inventory.health = combat.Battle.Health;
             inventory.potions = combat.Battle.Potions;
-            yield return guard.Fall();
+            if (count)
+            {
+                // Leave enough health for the descent even after a knockout.
+                inventory.health = Mathf.Max(inventory.health, Mathf.CeilToInt(inventory.maxHealth * 3f / 5f));
+                if (won) inventory.potions++;
+                yield return guard.Escape();
+            }
+            else yield return guard.Fall();
             nextGuard++;
             yield return FrameBattle(entrance, view, size, tint);
             movement.enabled = true;
             inventory.enabled = true;
-            inventory.Notify(nextGuard == guards.Length
-                ? "Count Cazimir defeated. The twin tombs are open."
-                : $"{settings.EnemyName} defeated. The road is clear.");
+            inventory.Notify(!count ? $"{settings.EnemyName} defeated. The road is clear." :
+                won ? "Cazimir flees wounded. +1 potion. Follow him into the tombs." :
+                "Cazimir left you for dead. Pursue him through the twin tombs.");
             inBattle = false;
+        }
+
+        private static CombatSettings FirstDuel(CombatSettings source)
+        {
+            var duel = source.Snapshot();
+            duel.Pursuit = true;
+            duel.EnemyHealth = 140;
+            duel.ReadySeconds = .42f;
+            duel.FeedbackSeconds = .41f;
+            for (int i = 0; i < duel.Attacks.Length; i++)
+            {
+                var attack = duel.Attacks[i];
+                attack.Damage = 36 + 4 * i;
+                attack.TravelSeconds = .74f - .06f * i;
+                attack.ZoneWidth = .108f;
+                attack.PerfectWidth = .035f;
+            }
+            return duel;
         }
 
         private IEnumerator FrameBattle(Vector3 playerTarget, Vector3 cameraTarget, float size, Color tint)

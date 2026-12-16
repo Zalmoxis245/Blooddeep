@@ -28,6 +28,12 @@ namespace Blooddeep.Combat
         private readonly int[] bands = { 0, 1, 2 };
         private int remainingBands;
         private int lastBand = -1;
+        private int lastDirection = -1;
+        private Defence[] arrows = Array.Empty<Defence>();
+        public int Taps { get; private set; }
+        public int Note { get; private set; }
+        public Defence ArrowAt(int index) => arrows[index];
+        private bool allPerfect;
 
         public CombatSession(CombatSettings settings, int? startingHealth = null)
         {
@@ -43,7 +49,23 @@ namespace Blooddeep.Combat
         // Draw each third once per set. Only the encounter's copy is modified.
         private void PrepareZone()
         {
+            Taps = 0;
             var attack = CurrentAttack;
+            if (attack.Directional)
+            {
+                Note = 0;
+                allPerfect = true;
+                attack.ArrowCount = Math.Max(1, attack.ArrowCount);
+                arrows = new Defence[attack.ArrowCount];
+                for (int i = 0; i < arrows.Length; i++)
+                {
+                    int direction = random.Next(lastDirection < 0 ? 4 : 3);
+                    if (lastDirection >= 0 && direction >= lastDirection) direction++;
+                    lastDirection = direction;
+                    arrows[i] = Defence.Left + direction;
+                }
+                attack.Required = arrows[0];
+            }
             if (!attack.VaryZone)
                 return;
 
@@ -74,7 +96,9 @@ namespace Blooddeep.Combat
                 if (Phase == CombatPhase.Ready)
                     end = Settings.ReadySeconds;
                 else if (Phase == CombatPhase.Defending)
-                    end = CurrentAttack.TravelSeconds;
+                    end = CurrentAttack.Directional
+                        ? CurrentAttack.ImpactSeconds + CurrentAttack.ZoneWidth * CurrentAttack.TravelSeconds * .5
+                        : CurrentAttack.TravelSeconds;
                 else
                     end = (double)CurrentAttack.TravelSeconds + Settings.FeedbackSeconds;
 
@@ -114,12 +138,38 @@ namespace Blooddeep.Combat
             }
         }
 
+        public void Resist()
+        {
+            if (Phase != CombatPhase.Defending || !CurrentAttack.Grab) return;
+            if (++Taps < CurrentAttack.RequiredTaps) return;
+            Resolve(Marker <= .70 ? DefenceResult.Perfect : DefenceResult.Block);
+            // Start recovery immediately instead of waiting out the unused grab time.
+            elapsed = CurrentAttack.TravelSeconds;
+        }
+
         public void React(Defence input)
         {
-            if (Phase != CombatPhase.Defending)
+            if (Phase != CombatPhase.Defending || CurrentAttack.Grab)
                 return;
             Attempt = input;
-            Resolve(CurrentAttack.Judge(input, Marker));
+            var attack = CurrentAttack;
+            var grade = attack.Judge(input, Marker);
+            if (attack.Directional && grade != DefenceResult.Miss)
+            {
+                allPerfect &= grade == DefenceResult.Perfect;
+                if (Note + 1 < arrows.Length)
+                {
+                    // Keep the next beat on the original clock, even for early or late hits.
+                    attack.Required = arrows[++Note];
+                    elapsed -= attack.BeatSeconds;
+                    Marker = elapsed / attack.TravelSeconds;
+                    Attempt = null;
+                    Result = grade;
+                    return;
+                }
+                grade = allPerfect ? DefenceResult.Perfect : DefenceResult.Block;
+            }
+            Resolve(grade);
         }
 
         private void Resolve(DefenceResult result)
