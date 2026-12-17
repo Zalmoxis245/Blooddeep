@@ -21,6 +21,8 @@ namespace Blooddeep.Combat
         public double SweepElapsedSeconds =>
             Phase == CombatPhase.Defending || Phase == CombatPhase.Feedback ? elapsed : 0;
         public event Action<AttackPattern> SweepStarted;
+        public double SecondsToImpact => CurrentAttack.ImpactSeconds +
+            (Phase == CombatPhase.Ready ? Settings.ReadySeconds : 0) - elapsed;
 
         private int attackIndex;
         private double elapsed;

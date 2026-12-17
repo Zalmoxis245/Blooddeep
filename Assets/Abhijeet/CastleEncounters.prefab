@@ -274,7 +274,8 @@ MonoBehaviour:
     ReadySeconds: 0.8
     FeedbackSeconds: 0.65
     Attacks:
-    - Name: Withering touch
+    - Name: Blood lance
+      Spell: 1
       Required: 0
       Damage: 11
       TravelSeconds: 1.38
@@ -282,7 +283,8 @@ MonoBehaviour:
       ZoneCenter: 0.64
       ZoneWidth: 0.245
       PerfectWidth: 0.076
-    - Name: Grave wave
+    - Name: Sanguine tide
+      Spell: 2
       Required: 1
       Damage: 13
       TravelSeconds: 1.33
@@ -290,7 +292,8 @@ MonoBehaviour:
       ZoneCenter: 0.72
       ZoneWidth: 0.235
       PerfectWidth: 0.073
-    - Name: Death knell
+    - Name: Crimson rain
+      Spell: 3
       Required: 0
       Damage: 15
       TravelSeconds: 1.28

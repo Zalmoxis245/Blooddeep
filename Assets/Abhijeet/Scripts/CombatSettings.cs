@@ -4,11 +4,13 @@ namespace Blooddeep.Combat
 {
     public enum Defence { Parry, Jump, Left, Up, Down, Right }
     public enum DefenceResult { None, Miss, Block, Perfect }
+    public enum BloodSpell { None, Lance, Tide, Rain }
 
     [Serializable]
     public sealed class AttackPattern
     {
         public string Name = "Rising punch";
+        public BloodSpell Spell;
         public Defence Required = Defence.Parry;
         public int ArrowCount = 1;
         public int RequiredTaps;

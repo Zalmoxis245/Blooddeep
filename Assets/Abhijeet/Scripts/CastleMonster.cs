@@ -14,6 +14,7 @@ namespace Blooddeep.Combat
         public CombatSettings Settings => settings;
         public SpriteRenderer Art { get; private set; }
         private Vector3 homePosition;
+        private PriestBloodCast blood;
 
         private void Awake()
         {
@@ -78,6 +79,15 @@ namespace Blooddeep.Combat
         {
             // Follow the same clock as the marker, including the randomly placed target.
             transform.position = homePosition;
+            if (battle.CurrentAttack.Spell != BloodSpell.None &&
+                (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
+                 battle.Phase == CombatPhase.Feedback))
+            {
+                if (!blood) blood = gameObject.AddComponent<PriestBloodCast>();
+                blood.Show(battle, Art, strike);
+                return;
+            }
+            if (blood) blood.Hide();
             if (battle.Phase != CombatPhase.Defending && battle.Phase != CombatPhase.Feedback)
                 return;
 
