@@ -300,6 +300,10 @@ namespace BloodDeep.Afonso
             if(traps && traps.Waiting)
             {
                 float left=w*.5f-198;
+                if(traps.TollNotice!=null){
+                    Frame(left,h-208,396,38,ruby);
+                    Text(left,h-206,396,34,traps.TollNotice,18,ivory,TextAnchor.MiddleCenter);
+                }
                 Frame(left,h-166,396,78,gold);
                 Text(left,h-163,396,26,traps.Heading,17,gold,TextAnchor.MiddleCenter);
                 Text(left,h-138,396,28,traps.Button,16,ivory,TextAnchor.MiddleCenter);

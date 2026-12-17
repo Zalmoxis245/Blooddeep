@@ -58,10 +58,12 @@ namespace BloodDeep.Afonso
                 guards=FindObjectsByType<CastleMonster>(FindObjectsSortMode.None);
                 court=gameObject.AddComponent<CrimsonCourt>();
                 court.Setup(hud,sound,combat,grace,guards);
+
                 sentinel=System.Array.Find(guards,g=>g.Settings.EnemyName=="Court Sentinel");
                 archmage=BloodArchmage.Spawn(sentinel,combat.Stage.Player);
                 System.Array.Resize(ref guards,guards.Length+1);
                 guards[guards.Length-1]=archmage;
+                if(CrimsonCourt.Preview)SwitchMonsters(false);
                 return;
             }
             cache=sound.Mark("Garlic chest",7,CacheSpot);spikes=GetComponent<SpikeHall>();
@@ -151,6 +153,17 @@ namespace BloodDeep.Afonso
         public void KeyHint(){
             hud.Notify(won?"The Matron has fallen.":key?"The Matron gate is open. Return to the middle passage.":
                 Solved?"Take the Matron key in the southeast chamber.":"Read the note in the southern cells to open the rune lock.");
+        }
+        readonly System.Collections.Generic.List<CastleMonster> hiddenEnemies=new();
+        void SwitchMonsters(bool enable){
+            if(enable){
+                foreach(var enemy in hiddenEnemies)if(enemy)enemy.gameObject.SetActive(true);
+                hiddenEnemies.Clear();
+            }else{
+                foreach(var enemy in guards)if(enemy && enemy.gameObject.activeSelf){
+                    hiddenEnemies.Add(enemy);enemy.gameObject.SetActive(false);
+                }
+            }
         }
         void LateUpdate(){
             if(!court){shortcut.enabled=!TrialDone;treasury.enabled=!CanLoot;}

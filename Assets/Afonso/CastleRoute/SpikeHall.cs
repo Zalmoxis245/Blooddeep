@@ -21,7 +21,7 @@ namespace BloodDeep.Afonso
 
         readonly int[] pattern=new int[4];
         int Count => 3+index;
-        public string Heading => bell?"CURSED BELL   /   "+(step+1)+" of 3": "SPIKES  "+(index+1)+"/2    /    STEP  "+(step+1)+"/"+Count;
+        public string Heading => bell?"BLOOD RITE   /   "+(step+1)+" of 5": "SPIKES  "+(index+1)+"/2    /    STEP  "+(step+1)+"/"+Count;
         public string Button => bell?(Aligned?"SPACE   /   NOW":"SPACE when the rings align"): pattern[step]==0?"Q    /    LEFT CLICK":"E    /    RIGHT CLICK";
         float Limit => Mathf.Max(.55f,hud.dodgeSeconds*(index==0?.95f:.78f));
         void Pattern(){
@@ -52,14 +52,42 @@ namespace BloodDeep.Afonso
         SpriteRenderer ward, pulse;
         Texture2D circle;
         Sprite ring;
-        float Beat => 1.38f-.2f*step;
-        float Radius => Mathf.Lerp(6.5f,1f,elapsed/Beat);
-        bool Aligned => Mathf.Abs(Radius-2.65f)<.74f;
+        SpriteRenderer blood;
+        Camera lens;
+        Vector3 oldView, wide;
+        float oldZoom, wideZoom, panStart;
+        readonly float[] beats={1.48f,1.24f,1.43f,1.14f,1.22f};
+        readonly float[] targets={5.5f,4.2f,5.9f,4.7f,3.85f};
+        float Beat => beats[Mathf.Min(step,4)];
+        float Target => targets[Mathf.Min(step,4)];
+        float Radius => Mathf.Lerp(9.7f,1.3f,elapsed/Beat);
+        bool Aligned => Mathf.Abs(Radius-Target)<(.68f-.054f*step);
+        bool OnBlood(){
+            var p=transform.position-floor.position;
+            if(Mathf.Abs(p.x)>8 || Mathf.Abs(p.y)>5)return false;
+            if(p.sqrMagnitude<=20.25f)return true;
+            if(!blood.sprite)return false;
+            // Check a small footprint on the painted side seals as well.
+            var tex=blood.sprite.texture;
+            int x=Mathf.RoundToInt(384+p.x*48),y=Mathf.RoundToInt(240+p.y*48);
+            for(int dx=-8;dx<=8;dx+=2)for(int dy=-8;dy<=8;dy+=2)
+                if(x+dx>=0 && y+dy>=0 && x+dx<768 && y+dy<480 && tex.GetPixel(x+dx,y+dy).a>.52f)return true;
+            return false;
+        }
+        void FrameRite(float f){
+            if(!lens)return;
+            lens.transform.position=Vector3.Lerp(oldView,wide,f);
+            lens.orthographicSize=Mathf.Lerp(oldZoom,wideZoom,f);
+        }
         void BuildBell(){
             bell=true;
             floor=new GameObject("Bell of the damned").transform;
             floor.SetParent(transform.parent,true);
-            floor.position=new Vector3(34,14,0);
+            floor.position=new Vector3(32,14,0);
+            blood=new GameObject("Blood inscription").AddComponent<SpriteRenderer>();
+            blood.transform.SetParent(floor,false);
+            blood.sprite=Resources.Load<Sprite>("BloodRite");
+            blood.sortingOrder=-13;
             circle=new Texture2D(128,128,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
             for(int y=0;y<128;y++)for(int x=0;x<128;x++){
                 float u=x-63.5f,v=y-63.5f;
@@ -76,43 +104,67 @@ namespace BloodDeep.Afonso
                 sr.transform.SetParent(floor,false);sr.sprite=ring;sr.sortingOrder=order;return sr;
             }
             ward=Ring("Golden ward",-4);pulse=Ring("Blood echo",-3);
-            ward.transform.localScale=Vector3.one*2.65f;
+            ward.enabled=pulse.enabled=false;
             ward.color=new Color(1,.79f,.32f);
+        }
+        public string TollNotice {get;private set;} int misses;
+        string BloodToll(){
+            if(++misses!=2)return null;
+            var bag=GetComponent<DepthSupplies>();
+            bool garlic=bag && bag.garlic>0, ash=bag && bag.ash>0;
+            int choices=(garlic?1:0)+(ash?1:0)+(hud.potions>0?1:0);
+            if(choices==0)return "No consumables to lose";
+            int pick=Random.Range(0,choices);
+            if(garlic && pick--==0){bag.garlic--;return "Lost 1 Garlic";}
+            if(ash && pick--==0){bag.ash--;return "Lost 1 Ward Ash";}
+            hud.potions--;return "Lost 1 Healing Potion";
         }
         void Toll(){
             if(!Busy){
-                pulse.transform.localScale=Vector3.one*(3.25f+.22f*Mathf.Sin(Time.time*3));
-                pulse.color=new Color(.94f,.09f,.21f,.8f);
-                if(!movement.enabled || transform.position.y<9 || transform.position.y>19 ||
-                    transform.position.x<32.4f || transform.position.x>38.8f)return;
-                start=transform.position;original=actor.color;
-                movement.enabled=false;Busy=true;step=0;elapsed=0;
-                floor.position=start;room.Cue("Bell");return;
+                blood.color=new Color(.88f,.78f,.8f,.9f+.08f*Mathf.Sin(Time.time*2));
+                if(!movement.enabled || !OnBlood())return;
+                panStart=Time.time;lens=Camera.main;oldView=lens.transform.position;oldZoom=lens.orthographicSize;
+                wide=new Vector3(32,13.3f,oldView.z);
+                wideZoom=Mathf.Max(7.5f,8.6f/lens.aspect);
+                movement.enabled=false;Busy=true;step=0;elapsed=-.68f;
+                transform.position=new Vector3(floor.position.x,floor.position.y,transform.position.z);
+                oldView=new Vector3(floor.position.x,floor.position.y,oldView.z);
+                FrameRite(0);
+                room.Cue("Bell");return;
             }
+            if(!Application.isFocused)return;
             elapsed+=Time.deltaTime;
             if(resolving){
-                float t=Mathf.Clamp01(elapsed/.48f);
-                pulse.transform.localScale=Vector3.one*(2.65f+4*t);
+                float t=Mathf.Clamp01(elapsed/.75f);
+                FrameRite(1-Mathf.SmoothStep(0,1,t));
+                pulse.transform.localScale=Vector3.one*(Target+7*t);
                 pulse.color=new Color(1,.83f,.45f,1-t);
-                if(t>=1){index=centers.Length;Busy=resolving=false;floor.gameObject.SetActive(false);
-                    movement.enabled=true;hud.Notify("Bell silenced. Defeat the Blood Knight Commander.");}
+                blood.color=Color.Lerp(Color.white,new Color(.42f,.26f,.28f,.54f),t);
+                if(t>=1){
+                    index=centers.Length;Busy=resolving=false;pulse.enabled=false;
+                    movement.enabled=true;hud.Notify("Bell silenced. Defeat the Blood Knight Commander.");
+                }
                 return;
             }
+            FrameRite(Mathf.SmoothStep(0,1,(Time.time-panStart)/.52f));
+            blood.color=Color.Lerp(new Color(.74f,.37f,.43f),Color.white,1-Mathf.Clamp01(Mathf.Abs(Radius-Target)/4));
+            ward.enabled=true;pulse.enabled=elapsed>=0;
+            ward.transform.localScale=Vector3.one*Target;
             pulse.transform.localScale=Vector3.one*Radius;
-            pulse.color=Aligned?Color.white:new Color(1,.12f,.24f);
-            actor.color=original;
+            pulse.color=Aligned?Color.white:new Color(1,.19f,.22f);
+            if(elapsed<0)return;
             bool press=Keyboard.current?.spaceKey.wasPressedThisFrame==true;
             if(!press && elapsed<Beat)return;
             if(press && Aligned){
-                step++;room.Cue(step==3?"Brass":"Bell");resolving=step==3;
+                step++;resolving=step==5;room.Cue(resolving?"Brass":"Bell");
+                ward.enabled=false;elapsed=resolving?0:-.19f;
             }else{
                 int harm=Mathf.Clamp(hud.spikeDamage,0,Mathf.Max(0,hud.health-1));
                 hud.TakeDamage(harm);room.Cue("Impact");
-                hud.Notify((press?"Too early or late":"Missed the toll")+"   -"+harm+" HP   /   Retry this beat");
+                string toll=BloodToll();if(toll!=null)TollNotice=toll; hud.Notify(toll ?? ((Radius>Target?"Too early":"Too late")+"   -"+harm+" HP   /   Retry this beat"));
+                elapsed=toll==null?-.31f:-1.15f;
             }
-            elapsed=0;
         }
-
         void Start()
         {
             hud=GetComponent<ExplorationHUD>();

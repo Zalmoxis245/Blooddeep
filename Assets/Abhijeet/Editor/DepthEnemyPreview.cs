@@ -46,8 +46,8 @@ namespace Blooddeep.Editor
                 {
                     Preview(BloodArchmage.Title, BloodArchmage.Position, BloodArchmage.Sheet);
                     // CrimsonCourt.Ambush spawns the hand at the player's position inside this region.
-                    Ambush("Blood hands", 104, 8, 120, 19);
-                    Ambush("Sleeper", 109, 0, 116, 4);
+                    Ambush("Blood hands", 105, 9.35f, 120, 19);
+                    Ambush("Sleeper", 117.5f, -5, 123, 5);
                 }
                 else
                 {
