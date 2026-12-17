@@ -18,7 +18,6 @@ namespace Blooddeep.Combat
         private ExplorationHUD inventory;
         private int nextGuard;
         private bool inBattle;
-
         private void Awake()
         {
             inventory = movement.GetComponent<ExplorationHUD>();
@@ -64,19 +63,22 @@ namespace Blooddeep.Combat
             settings.MaxHealth = inventory.maxHealth;
             settings.PotionCount = inventory.potions;
             settings.HealAmount = inventory.healing;
+            bool immune = inventory.SilverRequired(settings.EnemyName);
             combat.BeginBattle(settings, inventory.health);
+            if (immune) combat.Battle.Settings.AttackDamage = 0;
             combat.enabled = true;
 
             // Only the first duel with Cazimir advances the story on defeat.
             while (combat.IsAttacking || !(count ? combat.Battle.Finished :
                 combat.Battle.Phase == CombatPhase.Victory))
             {
+                if (immune) combat.Battle.Settings.AttackDamage = 0;
                 guard.ShowAttack(combat.Battle);
                 yield return null;
             }
 
             bool won = combat.Battle.Phase == CombatPhase.Victory;
-            if (count) yield return new WaitForSeconds(1.15f);
+            if (count && won) yield return new WaitForSeconds(1.15f);
             combat.enabled = false;
             inventory.health = combat.Battle.Health;
             inventory.potions = combat.Battle.Potions;
@@ -85,7 +87,8 @@ namespace Blooddeep.Combat
                 // Leave enough health for the descent even after a knockout.
                 inventory.health = Mathf.Max(inventory.health, Mathf.CeilToInt(inventory.maxHealth * 3f / 5f));
                 if (won) inventory.potions++;
-                yield return guard.Escape();
+                if (won) yield return guard.Escape();
+                else yield return HunterRescue.Play(movement, guard, trackingCamera);
             }
             else yield return guard.Fall();
             nextGuard++;
@@ -94,7 +97,7 @@ namespace Blooddeep.Combat
             inventory.enabled = true;
             inventory.Notify(!count ? $"{settings.EnemyName} defeated. The road is clear." :
                 won ? "Cazimir flees wounded. +1 potion. Follow him into the tombs." :
-                "Cazimir left you for dead. Pursue him through the twin tombs.");
+                "A hunter saved you. Follow Cazimir into the tombs.");
             inBattle = false;
         }
 
