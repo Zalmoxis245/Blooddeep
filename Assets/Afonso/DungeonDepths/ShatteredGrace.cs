@@ -39,7 +39,7 @@ namespace BloodDeep.Afonso
             }
             hp=b.EnemyHealth;
             if(!owned || armed || combat.IsAttacking || b.Phase!=CombatPhase.PlayerTurn || Time.timeScale<=0)return;
-            if(Keyboard.current?.fKey.wasPressedThisFrame!=true && Gamepad.current?.buttonNorth.wasPressedThisFrame!=true)return;
+            if(Keyboard.current?.fKey.wasPressedThisFrame!=true)return;
             // Spend a normal action without inflicting damage. Only this battle's private settings change.
             b.Settings.AttackDamage=0;
             try{armed=b.Attack();}
@@ -183,12 +183,9 @@ namespace BloodDeep.Afonso
             GUI.Label(new Rect(x+51,y+3,width-52,22),"Shattered Grace",text);
             text.fontSize=13;text.normal.textColor=Color.white;
             string line=!battle?"1 strike   /   x3":!owned?"Blade shattered":armed?"Armed  /  Next hit deals "+normal*3:
-                session!=null && session.Phase==CombatPhase.PlayerTurn?"F  /  Y   Equip  ·  costs this turn":"Equip on your turn  /  x3 once";
+                session!=null && session.Phase==CombatPhase.PlayerTurn?"F   Equip / costs this turn":"Equip on your turn  /  x3 once";
             GUI.Label(new Rect(x+51,y+23,width-52,23),line,text);
             GUI.matrix=matrix;GUI.color=tint;GUI.depth=depth;
         }
     }
 }
-
-
-

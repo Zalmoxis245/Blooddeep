@@ -94,7 +94,7 @@ namespace BloodDeep.Afonso
         private void Update()
         {
             var kb = Keyboard.current;
-            Vector2 input = Gamepad.current?.leftStick.ReadValue() ?? Vector2.zero;
+            Vector2 input = Vector2.zero;
             if (kb != null)
             {
                 input.x += (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0);
@@ -157,6 +157,3 @@ namespace BloodDeep.Afonso
         }
     }
 }
-
-
-

@@ -179,7 +179,7 @@ public sealed class CrimsonCourt:MonoBehaviour {
             lid.transform.rotation=Quaternion.Euler(0,0,-26*t);
             ghoul.transform.position=Vector3.Lerp(tomb.transform.position,(Vector3)P,Mathf.Clamp01(1-remaining/1.15f)*.8f);
             ghoul.transform.localScale=Vector3.one*t;
-            bool dodge=Keyboard.current?.spaceKey.wasPressedThisFrame==true||Gamepad.current?.buttonEast.wasPressedThisFrame==true;
+            bool dodge=Keyboard.current?.spaceKey.wasPressedThisFrame==true;
             if(!dodge&&remaining>0)return;
             grabbing=false;ghoul.enabled=false;walker.enabled=true;
             lid.transform.position=tomb.transform.position+new Vector3(1.55f,-.25f,0);
@@ -226,7 +226,7 @@ public sealed class CrimsonCourt:MonoBehaviour {
         GUI.color=new Color(.09f,.04f,.08f,.98f);GUI.DrawTexture(new Rect(x,y,w,54),Texture2D.whiteTexture);
         GUI.color=gold;GUI.DrawTexture(new Rect(x,y+49,w*Mathf.Clamp01(remaining/1.15f),4),Texture2D.whiteTexture);
         var label=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=16,fontStyle=FontStyle.Bold};
-        GUI.Label(new Rect(x,y,w,48),"DODGE    •    SPACE   /   B   /   Circle",label);
+        GUI.Label(new Rect(x,y,w,48),"DODGE    •    SPACE",label);
         GUI.color=tint;GUI.depth=depth;
     }
 
@@ -290,6 +290,3 @@ public sealed class CrimsonCourt:MonoBehaviour {
     }
 }
 }
-
-
-

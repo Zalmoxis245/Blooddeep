@@ -21,11 +21,9 @@ namespace BloodDeep.Afonso
 
         readonly int[] pattern=new int[4];
         int Count => 3+index;
-        public bool Trial => DepthJourney.Inside;
-        public string Heading => Trial ? "SPIKES  "+(index+1)+"/2    /    STEP  "+(step+1)+"/"+Count : "SPIKES   /   DODGE NOW";
-        public string Button => !Trial?"SPACE    /    CLICK    /    B or CIRCLE":
-            pattern[step]==0?"Q    /    LEFT CLICK    /    X or SQUARE":"E    /    RIGHT CLICK    /    B or CIRCLE";
-        float Limit => Trial?Mathf.Max(.55f,hud.dodgeSeconds*(index==0?.95f:.78f)):hud.dodgeSeconds;
+        public string Heading => "SPIKES  "+(index+1)+"/2    /    STEP  "+(step+1)+"/"+Count;
+        public string Button => pattern[step]==0?"Q    /    LEFT CLICK":"E    /    RIGHT CLICK";
+        float Limit => Mathf.Max(.55f,hud.dodgeSeconds*(index==0?.95f:.78f));
         void Pattern(){
             step=0;
             pattern[0]=Random.Range(0,2);
@@ -34,8 +32,8 @@ namespace BloodDeep.Afonso
             pattern[3]=1-pattern[2];
         }
         bool ReadTrial(){
-            bool left=Keyboard.current?.qKey.wasPressedThisFrame==true || Mouse.current?.leftButton.wasPressedThisFrame==true || Gamepad.current?.buttonWest.wasPressedThisFrame==true;
-            bool right=Keyboard.current?.eKey.wasPressedThisFrame==true || Mouse.current?.rightButton.wasPressedThisFrame==true || Gamepad.current?.buttonEast.wasPressedThisFrame==true;
+            bool left=Keyboard.current?.qKey.wasPressedThisFrame==true || Mouse.current?.leftButton.wasPressedThisFrame==true;
+            bool right=Keyboard.current?.eKey.wasPressedThisFrame==true || Mouse.current?.rightButton.wasPressedThisFrame==true;
             if(Remaining>0 && !left && !right)return false;
             dodged=Remaining>0 && left!=right && (left?0:1)==pattern[step];
             if(!dodged || ++step==Count)return true;
@@ -97,7 +95,7 @@ namespace BloodDeep.Afonso
                 original=actor.color;
                 movement.enabled=false;
                 Busy=true;
-                if(Trial)Pattern();
+                Pattern();
                 elapsed=0;
                 room.Cue("Latch");
                 Pose(1,Color.red);
@@ -106,22 +104,15 @@ namespace BloodDeep.Afonso
             elapsed+=Time.deltaTime;
             if(Waiting){
                 Pose(1,Color.Lerp(new Color(1,.2f,.1f),Color.white,Mathf.PingPong(elapsed*4,1)));
-                if(Trial){if(!ReadTrial())return;}
-                else{
-                bool pressed=Keyboard.current?.spaceKey.wasPressedThisFrame==true ||
-                    Gamepad.current?.buttonEast.wasPressedThisFrame==true ||
-                    Mouse.current?.leftButton.wasPressedThisFrame==true;
-                if(Remaining>0 && !pressed)return;
-                dodged=pressed && Remaining>0;
-                }
+                if(!ReadTrial())return;
                 resolving=true;
                 elapsed=0;
                 room.Cue(dodged?"Rush":"Impact");
-                if(dodged)hud.Notify(Trial?(index==0?"First row cleared. Four steps next.":"Spikes cleared. Defeat the Blood Knight."):"Dodged the spikes!");
+                if(dodged)hud.Notify(index==0?"First row cleared. Four steps next.":DepthJourney.Inside?"Spikes cleared. Defeat the Blood Knight.":"Spikes cleared. The stores lie east.");
                 else{
                     int damage=Mathf.Clamp(hud.spikeDamage,0,Mathf.Max(0,hud.health-1));
                     hud.TakeDamage(damage);
-                    hud.Notify(damage>0 ? "Caught by spikes    -"+damage+" HP"+(Trial?"   /   Try again":"") : "Caught by spikes    Barely survived");
+                    hud.Notify(damage>0 ? "Caught by spikes    -"+damage+" HP"+"   /   Try again" : "Caught by spikes    Barely survived");
                 }
             }
             float t=Mathf.Clamp01(elapsed/.62f);
@@ -138,7 +129,7 @@ namespace BloodDeep.Afonso
             }
             if(t<1)return;
             if(!dodged)transform.position=start;
-            if(Trial && !dodged){
+            if(!dodged){
                 transform.position=new Vector3(centers[index]-1.7f,start.y,start.z);
                 Pose(0,Color.white);
                 actor.color=original;
@@ -159,7 +150,3 @@ namespace BloodDeep.Afonso
         }
     }
 }
-
-
-
-
