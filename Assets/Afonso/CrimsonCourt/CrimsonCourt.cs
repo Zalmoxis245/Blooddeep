@@ -19,7 +19,7 @@ public sealed class CrimsonCourt:MonoBehaviour {
     Color gold=new Color(1,.8f,.3f),dark=new Color(.28f,.25f,.39f),mint=new Color(.34f,1,.85f);
     public bool Allows(Vector2 p)=>sun&&moon||p.y<6||p.x<80;
     public void Setup(ExplorationHUD h,RouteDetails fx,CombatManager c,ShatteredGrace g,CastleMonster[] guards){
-        hud=h;audioFx=fx;combat=c;sword=g;Haunt();
+        hud=h;audioFx=fx;combat=c;sword=g;supplies=GetComponent<DepthSupplies>();Haunt();
         seal=fx.Mark("Twin seal",7,new Vector2(81,13.5f));
         seal.color=Color.red;seal.transform.localScale=new Vector3(.7f,2.7f,1);
         for(int i=0;i<5;i++)lamps[i]=fx.Mark("Sun lamp",9,new Vector2(46+3*i,14));
@@ -75,8 +75,8 @@ public sealed class CrimsonCourt:MonoBehaviour {
         int k=Chest();
         if(k>=0){
             chests[k].sprite=audioFx.Icon(8);audioFx.Cue("Latch");
-            if(k!=2)garlic++;
-            if(k!=1)ash++;
+            if(k!=2)supplies.garlic++;
+            if(k!=1)supplies.ash++;
             if(k>=2)hud.potions++;
             hud.Notify(new[]{"Garlic + ward ash   /   C during your turn","Garlic collected","Ward ash and a potion","Potion, garlic and ward ash"}[k]);return;
         }
@@ -92,11 +92,7 @@ public sealed class CrimsonCourt:MonoBehaviour {
         }else {hud.Notify("Break the sun and moon seals in the western wings.");return;}
         Refresh();audioFx.Cue(sun&&moon?"Bell":"Brass");
     }
-    int garlic,ash,entryGarlic,entryAsh,hits,prevHp,prevEnemy,baseDamage;
-    int[] damage;
-    CombatSession battle;
-    bool shield,open,used;
-    bool Turn=>combat.enabled&&!combat.IsAttacking&&battle!=null&&battle.Phase==CombatPhase.PlayerTurn;
+    DepthSupplies supplies;
     // Two one-shot ambushes on the path after the Knight.
     SpriteRenderer pool,claw,tomb,lid,ghoul;
     BrenusMovement walker;
@@ -230,63 +226,7 @@ public sealed class CrimsonCourt:MonoBehaviour {
         GUI.color=tint;GUI.depth=depth;
     }
 
-    void Update(){
-        if(!hud)return;Ambush();
-        if(!combat.enabled){battle=null;open=false;return;}
-        var b=combat.Battle;if(b==null)return;
-        if(battle!=b){
-            if(battle==null){entryGarlic=garlic;entryAsh=ash;}
-            else{garlic=entryGarlic;ash=entryAsh;}
-            battle=b;hits=0;shield=used=open=false;
-            baseDamage=b.Settings.AttackDamage;prevHp=b.Health;prevEnemy=b.EnemyHealth;
-            damage=System.Array.ConvertAll(b.Settings.Attacks,a=>a.Damage);
-        }
-        if(prevEnemy>b.EnemyHealth&&hits>0)hits--;
-        if(prevHp>b.Health&&shield)Ward(false);
-        prevHp=b.Health;prevEnemy=b.EnemyHealth;
-        b.Settings.AttackDamage=baseDamage*(sword.Armed?3:1)*(hits>0?3:2)/2;
-        if(!Turn){open=false;used=false;return;}
-        var k=Keyboard.current;
-        if(!used&&k?.cKey.wasPressedThisFrame==true)open=!open;
-        if(k?.escapeKey.wasPressedThisFrame==true)open=false;
-        if(open){
-            if(k?.digit1Key.wasPressedThisFrame==true)Spend(0);
-            if(k?.digit2Key.wasPressedThisFrame==true)Spend(1);
-            if(k?.digit3Key.wasPressedThisFrame==true)Spend(2);
-        }
-    }
-    void Ward(bool value){
-        shield=value;
-        for(int i=0;i<damage.Length;i++)battle.Settings.Attacks[i].Damage=value?Mathf.Max(1,damage[i]/2):damage[i];
-    }
-    void Spend(int i){
-        if(!Turn||used)return;
-        if(i==0&&garlic>0&&hits==0){garlic--;hits=2;battle.Settings.AttackDamage=baseDamage*(sword.Armed?3:1)*3/2;}
-        else if(i==1&&ash>0&&!shield){ash--;Ward(true);}
-        else if(i==2&&battle.Heal()){}
-        else return;
-        used=true;open=false;audioFx.Cue("Flask");
-    }
-    void OnGUI(){GrabPrompt();
-        if(!combat||!combat.enabled||battle==null||battle.Finished)return;
-        var old=GUI.matrix;var color=GUI.color;int depth=GUI.depth;GUI.depth=-15;
-        float s=Mathf.Min(Screen.width/960f,Screen.height/490f);
-        if(s<=0){GUI.depth=depth;return;}
-        GUI.matrix=Matrix4x4.Scale(new Vector3(s,s,1));
-        float y=Screen.height/s*.5f-75;
-        var style=new GUIStyle(GUI.skin.button){fontSize=15,fontStyle=FontStyle.Bold};
-        style.normal.textColor=new Color(1,.85f,.56f);
-        if(Turn){
-            if(GUI.Button(new Rect(15,y,178,36),used?"Item used":"C   /   Consumables",style)&&!used)open=!open;
-            if(open&&!used){
-                GUI.color=new Color(.07f,.04f,.1f,.98f);GUI.DrawTexture(new Rect(12,y+36,281,126),Texture2D.whiteTexture);GUI.color=color;
-                if(GUI.Button(new Rect(16,y+39,272,39),"1   Garlic x"+garlic+"    +50% / 2 hits",style))Spend(0);
-                if(GUI.Button(new Rect(16,y+80,272,39),"2   Ward ash x"+ash+"    Half next hit",style))Spend(1);
-                if(GUI.Button(new Rect(16,y+121,272,39),"3   Potion x"+battle.Potions+"    Heal / ends turn",style))Spend(2);
-            }
-        }
-        if(!open&&(hits>0||shield))GUI.Box(new Rect(15,y+40,210,28),(hits>0?"Garlic x"+hits+"  ATK "+battle.Settings.AttackDamage+"  ":"")+(shield?"Ward active":""));
-        GUI.matrix=old;GUI.color=color;GUI.depth=depth;
-    }
+    void Update(){if(hud)Ambush();}
+    void OnGUI(){GrabPrompt();}
 }
 }
