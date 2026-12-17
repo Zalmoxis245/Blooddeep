@@ -18,6 +18,7 @@ namespace Blooddeep.Combat
         private MatronBloodArts rage;
         private BrideScreech voice;
         private KnightGrace grace;
+        internal BloodArchmage Archmage;
         private Sprite[] rise;
         private bool standing;
 
@@ -43,6 +44,75 @@ namespace Blooddeep.Combat
                 frames[i - first] = sprite;
             }
             return frames;
+        }
+
+        public const string GeneralTitle = "Red Knight General";
+
+        // The blade extends past the regular grid during the downswing.
+        // Anchor each pose at the hips and floor in the source sheet.
+        internal void LoadGeneral()
+        {
+            var moves = new System.Collections.Generic.List<AttackPattern>(settings.Attacks);
+            moves.InsertRange(1, new[]
+            {
+                new AttackPattern { Name = "Bloodstorm", Technique = GeneralMove.Bloodstorm,
+                    Damage = 9, TravelSeconds = .72f, ZoneWidth = .17f, PerfectWidth = .05f },
+                new AttackPattern { Name = "False Execution", Technique = GeneralMove.FalseExecution,
+                    Damage = 22, TravelSeconds = 1.42f, ZoneWidth = .16f, PerfectWidth = .05f },
+                new AttackPattern { Name = "General's Decree", Technique = GeneralMove.Decree,
+                    Damage = 8, TravelSeconds = .82f, ZoneWidth = .16f, PerfectWidth = .05f }
+            });
+            settings.Attacks = moves.ToArray();
+            foreach (var move in settings.Attacks)
+            {
+                move.WheelParry = true;
+                move.Required = Defence.Parry;
+                move.BloodMagic = true;
+            }
+            var sheet = Resources.Load<Texture2D>("RedKnightGeneral");
+            float scale = sheet.width / 1254f;
+            int[] edges = { 0,315,634,942,1254, 0,322,633,940,1254,
+                            0,289,610,931,1254, 0,305,610,928,1254 };
+            int[] rows = { 0,308,611,943,1254 };
+            int[] hips = { 151,464,778,1092, 142,452,762,1071,
+                           151,473,782,1086, 158,470,780,1090 };
+            int[] floor = { 284,284,284,284, 590,590,590,590,
+                            906,906,903,900, 1205,1205,1205,1205 };
+            var frames = new Sprite[16];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                int row = i / 4, left = i + row;
+                var rect = Rect.MinMaxRect(Mathf.Ceil(edges[left]*scale), sheet.height-Mathf.Floor(rows[row+1]*scale),
+                    Mathf.Floor(edges[left+1]*scale), sheet.height-Mathf.Ceil(rows[row]*scale));
+                var pivot = new Vector2((hips[i]*scale-rect.x)/rect.width,
+                    (sheet.height-(floor[i]-110)*scale-rect.y)/rect.height);
+                frames[i] = Sprite.Create(sheet, rect, pivot, 180*scale, 0, SpriteMeshType.FullRect);
+                generated.Add(frames[i]);
+            }
+            idle = new[] { frames[0], frames[1], frames[2], frames[3], frames[2], frames[1] };
+            run = frames[4..8];
+            strike = new[] { frames[0], frames[8], frames[9], frames[10], frames[11] };
+            death = frames[12..];
+            Art.flipX = false;
+            Art.sprite = idle[0];
+        }
+
+        internal void LoadArchmage()
+        {
+            var sheet = Resources.Load<Texture2D>(BloodArchmage.Sheet);
+            var frames = new Sprite[9];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                BloodArchmage.Frame(sheet, i, out var rect, out var pivot, out float ppu);
+                frames[i] = Sprite.Create(sheet, rect, pivot, ppu, 0, SpriteMeshType.FullRect);
+                generated.Add(frames[i]);
+            }
+            idle = new[] { frames[0], frames[1], frames[2], frames[1] };
+            strike = new[] { frames[0], frames[3], frames[4], frames[5] };
+            death = new[] { frames[6], frames[7], frames[8] };
+            Art.flipX = false;
+            Art.color = Color.white;
+            Art.sprite = idle[0];
         }
 
         internal void LoadDepthSheet(Texture2D sheet)
@@ -86,6 +156,19 @@ namespace Blooddeep.Combat
         {
             // Follow the same clock as the marker, including the randomly placed target.
             transform.position = homePosition;
+            if (Archmage)
+            {
+                Archmage.Show(battle, Art, strike);
+                return;
+            }
+            if (battle.CurrentAttack.Technique != GeneralMove.None &&
+                (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
+                 battle.Phase == CombatPhase.Feedback))
+            {
+                if (!grace) grace = gameObject.AddComponent<KnightGrace>();
+                grace.ShowGeneral(battle, Art, strike);
+                return;
+            }
             if (battle.CurrentAttack.GraceWave &&
                 (battle.Phase == CombatPhase.Defending || battle.Phase == CombatPhase.Feedback))
             {
@@ -147,7 +230,7 @@ namespace Blooddeep.Combat
             float offset = (float)battle.SweepElapsedSeconds - impact;
             var move = battle.CurrentAttack;
             bool dive = move.Directional && (move.Required == Defence.Up || move.Required == Defence.Down);
-            bool low = move.Required == Defence.Jump;
+            bool low = move.Required == Defence.Jump || (move.WheelParry && move.Name == "Low cleave");
             if (move.Directional && battle.Note > 0 && offset < 0)
             {
                 // Stay close between strikes instead of snapping back to the start of a lunge.
@@ -215,12 +298,13 @@ namespace Blooddeep.Combat
 
         public IEnumerator Fall()
         {
+            if (Archmage) Archmage.enabled = false;
             enabled = false;
             transform.position = homePosition;
             foreach (var frame in death)
             {
                 Art.sprite = frame;
-                yield return new WaitForSeconds(0.09f);
+                yield return new WaitForSeconds(Archmage || settings.EnemyName == GeneralTitle ? .22f : .09f);
             }
             gameObject.SetActive(false);
         }

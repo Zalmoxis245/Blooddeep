@@ -97,7 +97,7 @@ namespace Blooddeep.Combat
         private void RecordPress(InputAction.CallbackContext context)
         {
             if (!focused || Time.timeScale <= 0 || Battle?.Phase != CombatPhase.Defending ||
-                Battle.CurrentAttack.Grab || pendingKey.HasValue || !context.ReadValueAsButton())
+                Battle.CurrentAttack.Grab || Battle.CurrentAttack.WheelParry || pendingKey.HasValue || !context.ReadValueAsButton())
                 return;
 
             var keyboard = (Keyboard)context.control.device;
@@ -106,7 +106,11 @@ namespace Blooddeep.Combat
                 context.control == keyboard.wKey ? Defence.Up :
                 context.control == keyboard.aKey ? Defence.Left :
                 context.control == keyboard.sKey ? Defence.Down : Defence.Right;
-            if ((input >= Defence.Left) != Battle.CurrentAttack.Directional)
+            if (Battle.CurrentAttack.UsesLanes)
+            {
+                if (input != Defence.Left && input != Defence.Down && input != Defence.Right) return;
+            }
+            else if ((input >= Defence.Left) != Battle.CurrentAttack.Directional)
                 return;
             pendingKey = input;
             pressedAt = context.time;
@@ -170,13 +174,27 @@ namespace Blooddeep.Combat
                         var input = pendingKey.Value;
                         Battle.React(input);
                         sounds?.React(input, Battle.Result);
-                        if (PrepareMotion())
+                        if (!Battle.CurrentAttack.UsesLanes && PrepareMotion())
                             motion.Begin(stage, input, Battle.Result);
                     }
                     pendingKey = null;
                     seconds -= beforePress;
                 }
+                bool wheel = Battle.CurrentAttack.WheelParry &&
+                    (Battle.Phase == CombatPhase.Ready || Battle.Phase == CombatPhase.Defending);
+                if (wheel && Mouse.current != null)
+                {
+                    float steps = Mouse.current.scroll.y.ReadValue();
+                    if (Math.Abs(steps) >= 120) steps /= 120;
+                    Battle.Scroll(steps);
+                }
+                int previousHit = Battle.Note;
                 Battle.Advance(seconds * Time.timeScale);
+                if (wheel && (Battle.Note != previousHit || Battle.Phase == CombatPhase.Feedback || Battle.Phase == CombatPhase.Defeat))
+                {
+                    sounds?.React(Defence.Parry, Battle.Result);
+                    if (PrepareMotion()) motion.Begin(stage, Defence.Parry, Battle.Result);
+                }
                 if (Battle.Phase != CombatPhase.Ready)
                     notice = null;
             }

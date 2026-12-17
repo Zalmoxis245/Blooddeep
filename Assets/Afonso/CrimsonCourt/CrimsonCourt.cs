@@ -29,7 +29,8 @@ public sealed class CrimsonCourt:MonoBehaviour {
         }
         foreach(var guard in guards){
             var s=guard.Settings;
-            s.EnemyName=guard.transform.position.x>120?"Lord of Ash":guard.transform.position.y>8?"Knight of Thorns":"Court Sentinel";
+            s.EnemyName=guard.transform.position.x>120?"Lord of Ash":guard.transform.position.y>8?CastleMonster.GeneralTitle:"Court Sentinel";
+            if(s.EnemyName==CastleMonster.GeneralTitle)guard.LoadGeneral();
             s.EnemyHealth=guard.transform.position.x>120?120:guard.transform.position.y>8?80:60;
         }
         Refresh();

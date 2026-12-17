@@ -5,6 +5,8 @@ namespace Blooddeep.Combat
     public enum Defence { Parry, Jump, Left, Up, Down, Right }
     public enum DefenceResult { None, Miss, Block, Perfect }
     public enum BloodSpell { None, Lance, Tide, Rain }
+    public enum Ritual { None, Meridian, Eclipse, Maelstrom }
+    public enum GeneralMove { None, Bloodstorm, FalseExecution, Decree }
 
     [Serializable]
     public sealed class AttackPattern
@@ -13,10 +15,16 @@ namespace Blooddeep.Combat
         [NonSerialized] public string RageName;
         [NonSerialized] public int Drain;
         public BloodSpell Spell;
+        public Ritual Rite;
+        public int Pulses;
+        public bool UsesLanes => Rite != Ritual.None;
         public bool Screech;
         public bool GraceWave;
+        [NonSerialized] public bool WheelParry;
+        [NonSerialized] public GeneralMove Technique;
+        public int WheelHits => Technique == GeneralMove.Bloodstorm ? 3 : Technique == GeneralMove.Decree ? 5 : 1;
         public bool BloodMagic;
-        public bool IsBlood => BloodMagic || GraceWave || Spell != BloodSpell.None;
+        public bool IsBlood => BloodMagic || GraceWave || Spell != BloodSpell.None || UsesLanes;
         public Defence Required = Defence.Parry;
         public int ArrowCount = 1;
         public int RequiredTaps;
@@ -30,7 +38,7 @@ namespace Blooddeep.Combat
         public float ZoneCenter = 0.64f;
         public float ZoneWidth = 0.30f;
         public float PerfectWidth = 0.09f;
-        public double ImpactSeconds => (double)TravelSeconds * ZoneCenter;
+        public double ImpactSeconds => WheelParry ? TravelSeconds : (double)TravelSeconds * ZoneCenter;
 
         internal AttackPattern Copy()
         {

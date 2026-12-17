@@ -11,20 +11,27 @@ namespace Blooddeep.Editor
     internal static class DepthEnemyPreview
     {
         const string Menu = "Tools/Blooddeep/Frame Dungeon Enemies";
+        static bool Court => SceneManager.GetActiveScene().path == DepthJourney.CourtPath;
 
         static DepthEnemyPreview() => SceneView.duringSceneGui += Draw;
 
         [MenuItem(Menu, true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode &&
             PrefabStageUtility.GetCurrentPrefabStage() == null &&
-            SceneManager.GetActiveScene().path == DepthJourney.Path;
+            (SceneManager.GetActiveScene().path == DepthJourney.Path || Court);
 
         [MenuItem(Menu)]
         static void Frame()
         {
             var view = SceneView.lastActiveSceneView ?? EditorWindow.GetWindow<SceneView>();
             view.in2DMode = true;
-            view.Frame(new Bounds(new Vector3(54, 0, 0), new Vector3(50, 36, 1)), false);
+            var bounds = Court
+                ? new Bounds(new Vector3(94, 8, 0), new Vector3(22, 26, 1))
+                : new Bounds(new Vector3(54, 0, 0), new Vector3(50, 36, 1));
+            foreach (var guard in Object.FindObjectsByType<CastleMonster>(FindObjectsSortMode.None))
+                if (guard.gameObject.scene == SceneManager.GetActiveScene())
+                    bounds.Encapsulate(new Bounds(guard.transform.position, new Vector3(18, 10, 1)));
+            view.Frame(bounds, false);
             view.Focus();
         }
 
@@ -35,14 +42,45 @@ namespace Blooddeep.Editor
             Handles.BeginGUI();
             try
             {
-                // These two guards only exist after DepthGuards.Populate runs in Play mode.
-                Preview("Veiled Bride", DepthGuards.BridePosition, "xxg_6");
-                Preview("Crimson Matron", DepthGuards.MatronPosition, "xxg_8");
+                if (Court)
+                {
+                    Preview(BloodArchmage.Title, BloodArchmage.Position, BloodArchmage.Sheet);
+                    // CrimsonCourt.Ambush spawns the hand at the player's position inside this region.
+                    Ambush("Blood hands", 104, 8, 120, 19);
+                    Ambush("Sleeper", 109, 0, 116, 4);
+                }
+                else
+                {
+                    Preview("Veiled Bride", DepthGuards.BridePosition, "xxg_6");
+                    Preview("Crimson Matron", DepthGuards.MatronPosition, "xxg_8");
+                }
                 foreach (var guard in Object.FindObjectsByType<CastleMonster>(FindObjectsSortMode.None))
-                    if (guard.gameObject.scene.path == DepthJourney.Path)
-                        Label(guard.Settings.EnemyName, guard.transform.position);
+                    if (guard.gameObject.scene == SceneManager.GetActiveScene())
+                        Label(PreviewName(guard), guard.transform.position);
             }
             finally { Handles.EndGUI(); }
+        }
+
+        static string PreviewName(CastleMonster guard)
+        {
+            if (!Court) return guard.Settings.EnemyName;
+            // Match the names assigned at runtime by CrimsonCourt.Setup.
+            var p = guard.transform.position;
+            return p.x > 120 ? "Lord of Ash" : p.y > 8 ? CastleMonster.GeneralTitle : "Court Sentinel";
+        }
+
+        static void Ambush(string name, float left, float bottom, float right, float top)
+        {
+            var a = HandleUtility.WorldToGUIPoint(new Vector3(left, top));
+            var b = HandleUtility.WorldToGUIPoint(new Vector3(right, bottom));
+            var rect = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+            EditorGUI.DrawRect(rect, new Color32(208, 48, 65, 40));
+            var border = new Color32(255, 114, 107, 210);
+            EditorGUI.DrawRect(new Rect(a.x, a.y, rect.width, 2), border);
+            EditorGUI.DrawRect(new Rect(a.x, b.y-2, rect.width, 2), border);
+            EditorGUI.DrawRect(new Rect(a.x, a.y, 2, rect.height), border);
+            EditorGUI.DrawRect(new Rect(b.x-2, a.y, 2, rect.height), border);
+            Label(name, new Vector3((left+right)*.5f, top-2.25f));
         }
 
         static void Preview(string name, Vector3 position, string sheet)
@@ -50,6 +88,17 @@ namespace Blooddeep.Editor
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(
                 $"Assets/Abhijeet/Enemies/Resources/{sheet}.png");
             if (!texture) return;
+            if (sheet == BloodArchmage.Sheet)
+            {
+                BloodArchmage.Frame(texture,0,out var cell,out var pivot,out float ppu);
+                var sizeInWorld = cell.size * (BloodArchmage.Scale / ppu);
+                var a = HandleUtility.WorldToGUIPoint(position + new Vector3(-pivot.x*sizeInWorld.x,(1-pivot.y)*sizeInWorld.y));
+                var b = HandleUtility.WorldToGUIPoint(position + new Vector3((1-pivot.x)*sizeInWorld.x,-pivot.y*sizeInWorld.y));
+                GUI.DrawTextureWithTexCoords(Rect.MinMaxRect(a.x,a.y,b.x,b.y),texture,
+                    new Rect(cell.position / texture.width,cell.size / texture.width));
+                Label(name,position);
+                return;
+            }
 
             // First idle cell, mirrored around the same pivot as CastleMonster.Clip.
             const float size = 256 * 1.7f / 100;

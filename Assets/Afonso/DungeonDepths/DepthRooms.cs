@@ -19,6 +19,7 @@ namespace BloodDeep.Afonso
         ShatteredGrace grace;
         SpikeHall spikes;
         CrimsonCourt court;
+        CastleMonster sentinel,archmage;
         DepthJourney journey;
         BloodAmulet amulet;
         static readonly Vector2 KeySpot = new(72,-13);
@@ -34,7 +35,8 @@ namespace BloodDeep.Afonso
         public bool HasBloodAmulet => journey && journey.HasBloodAmulet;
         public Texture2D AmuletIcon => amulet.Icon;
         bool Solved => progress==3;
-        public bool Allows(Vector2 p) => court?court.Allows(p):(TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
+        bool MageAlive => archmage && archmage.gameObject.activeSelf;
+        public bool Allows(Vector2 p) => court?court.Allows(p) && (!MageAlive || p.x<80):(TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
         void Awake(){
             hud=GetComponent<ExplorationHUD>();move=GetComponent<BrenusMovement>();
             sound=GetComponent<RouteDetails>();
@@ -51,6 +53,10 @@ namespace BloodDeep.Afonso
                 guards=FindObjectsByType<CastleMonster>(FindObjectsSortMode.None);
                 court=gameObject.AddComponent<CrimsonCourt>();
                 court.Setup(hud,sound,combat,grace,guards);
+                sentinel=System.Array.Find(guards,g=>g.Settings.EnemyName=="Court Sentinel");
+                archmage=BloodArchmage.Spawn(sentinel,combat.Stage.Player);
+                System.Array.Resize(ref guards,guards.Length+1);
+                guards[guards.Length-1]=archmage;
                 return;
             }
             spikes=GetComponent<SpikeHall>();
@@ -69,6 +75,8 @@ namespace BloodDeep.Afonso
             star=sound.Mark("Prisoner's inscription",6,new Vector2(32,-14));
         }
         public string Objective(){
+            if(MageAlive && (!sentinel.gameObject.activeSelf || transform.position.x>60))
+                return sentinel.gameObject.activeSelf?"Defeat the Court Sentinel":"Archmage in the central hall";
             if(court)return court.Goal();
             if(won)return "East to the Crimson Court";
             var p=transform.position;
@@ -143,6 +151,7 @@ namespace BloodDeep.Afonso
             Vector2 p=transform.position;
             foreach(var g in guards){
                 if(!g || !g.gameObject.activeSelf)continue;
+                if(g==archmage && sentinel.gameObject.activeSelf)continue;
                 var pos=g.transform.position;
                 if(!court && pos.x>65 && (pos.y < -8 ? !Solved : !key))continue;
                 if(!court && pos.y>8 && !TrialDone)continue;

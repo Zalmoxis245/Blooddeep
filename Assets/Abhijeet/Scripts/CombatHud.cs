@@ -35,14 +35,56 @@ namespace Blooddeep.Combat
 
         private ArrowCue arrows;
         private GrabMeter grip;
+        private LaneHud lanes;
         private int lastTaps;
         private int lastNote;
+        private bool lastFeint;
+        private RectTransform timingPanel;
+        private int timingIndex;
+        private Vector2 timingPosition, timingSize;
+
+        private void SetWheelLayout(bool vertical)
+        {
+            var bar = (RectTransform)parry.transform;
+            if (vertical == (timingPanel != null)) return;
+            if (vertical)
+            {
+                timingPanel = (RectTransform)bar.parent;
+                timingIndex = bar.GetSiblingIndex();
+                timingPosition = bar.anchoredPosition;
+                timingSize = bar.sizeDelta;
+                bar.SetParent(transform, false);
+                bar.anchorMin = bar.anchorMax = new Vector2(0, .5f);
+                bar.anchoredPosition = new Vector2(70, 0);
+                bar.sizeDelta = new Vector2(380, 30);
+                // Rotate the entire track so the handle and both zones keep the same scale.
+                bar.localRotation = Quaternion.Euler(0, 0, 90);
+            }
+            else
+            {
+                bar.SetParent(timingPanel, false);
+                bar.SetSiblingIndex(timingIndex);
+                bar.anchorMin = bar.anchorMax = new Vector2(.5f, 0);
+                bar.anchoredPosition = timingPosition;
+                bar.sizeDelta = timingSize;
+                bar.localRotation = Quaternion.identity;
+                timingPanel = null;
+            }
+        }
 
         public void Render(CombatSession battle, bool potionSelected, string notice, bool allowRematch,
             bool attacking = false)
         {
             action.SetValueWithoutNotify((float)battle.Charge);
-            parry.SetValueWithoutNotify((float)battle.Marker);
+            bool wheel = battle.CurrentAttack.WheelParry;
+            SetWheelLayout(wheel);
+            parry.SetValueWithoutNotify((float)(wheel ? battle.WheelPosition : battle.Marker));
+            if (wheel && !attacking && (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending))
+            {
+                bool safe = battle.CurrentAttack.Judge(Defence.Parry, battle.WheelPosition) != DefenceResult.Miss;
+                message.color = safe ? new Color32(120, 250, 180, 255) : parryColor;
+                message.text = $"{(safe ? "HOLD" : "WHEEL PARRY")}    {battle.SecondsToImpact:0.0}s";
+            }
 
             bool directional = !attacking && battle.CurrentAttack.Directional &&
                 (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
@@ -77,13 +119,19 @@ namespace Blooddeep.Combat
             }
             if (grip) grip.gameObject.SetActive(grabbed);
             if (grabbed) grip.Display(battle);
+            bool stepping = battle.CurrentAttack.UsesLanes && !attacking &&
+                (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
+                 battle.Phase == CombatPhase.Feedback);
+            if (stepping) lanes ??= new LaneHud(parry.transform.parent, message.font);
+            lanes?.Render(battle, stepping);
 
             if (lastTaps == battle.Taps && battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection &&
-                attacking == lastAttacking && lastNote == battle.Note)
+                attacking == lastAttacking && lastNote == battle.Note && lastFeint == battle.Feinted)
                 return;
 
             lastTaps = battle.Taps;
             lastNote = battle.Note;
+            lastFeint = battle.Feinted;
             lastBattle = battle;
             lastPhase = battle.Phase;
             lastSelection = potionSelected;
@@ -101,8 +149,8 @@ namespace Blooddeep.Combat
             var a = battle.CurrentAttack;
             bool timing = lastPhase == CombatPhase.Defending || lastPhase == CombatPhase.Feedback;
             bool preview = lastPhase == CombatPhase.Ready && !attacking;
-            parry.gameObject.SetActive(!grabbed && !directional && (timing || preview));
-            parry.handleRect.gameObject.SetActive(timing);
+            parry.gameObject.SetActive(!stepping && !grabbed && !directional && (timing || preview));
+            parry.handleRect.gameObject.SetActive(timing || (preview && wheel));
             choices.SetActive(lastPhase == CombatPhase.PlayerTurn && !attacking);
             if (timing || preview)
             {
@@ -112,6 +160,14 @@ namespace Blooddeep.Combat
 
             bool jump = a.Required == Defence.Jump;
             string key = jump ? "[Q]  JUMP" : "[E]  PARRY";
+            if (wheel && (preview || lastPhase == CombatPhase.Defending))
+            {
+                hint.text = $"{a.Name}    /    Scroll up or down into green";
+                if (a.WheelHits > 1)
+                    hint.text = $"{a.Name}    {battle.Note+1} / {a.WheelHits}    •    {battle.Parries} parried";
+                if (battle.Feinted) hint.text = "FEINT!    /    Reverse the wheel";
+                return;
+            }
             message.color = Color.white;
             if (attacking)
             {
@@ -128,6 +184,14 @@ namespace Blooddeep.Combat
                     break;
                 case CombatPhase.Ready:
                 case CombatPhase.Defending:
+                    if (stepping)
+                    {
+                        message.color = new Color32(255, 207, 115, 255);
+                        message.text = $"{a.Name}    {battle.Note+1} / {a.Pulses}";
+                        hint.text = preview ? "Get ready   /   A left     S centre     D right" :
+                            "Move to gold before the bar empties";
+                        break;
+                    }
                     if (grabbed)
                     {
                         message.color = new Color32(255, 189, 93, 255);
@@ -156,6 +220,15 @@ namespace Blooddeep.Combat
                         ? $"{notice}    |    {a.Name}" : a.Name;
                     break;
                 case CombatPhase.Feedback:
+                    if (stepping)
+                    {
+                        bool hit = battle.Result == DefenceResult.Miss;
+                        message.text = hit ? $"-{a.Damage} HP" :
+                            battle.Result == DefenceResult.Perfect ? "Perfect footwork!" : "Evaded";
+                        hint.text = hit ? $"Safe lane was {"ASD"[battle.SafeLane]}    /    Pulse {battle.Note+1}" :
+                            $"+{battle.ChargeGained * 100:0}% action";
+                        break;
+                    }
                     if (grabbed)
                     {
                         bool caught = battle.Result == DefenceResult.Miss;
@@ -191,12 +264,20 @@ namespace Blooddeep.Combat
         private void ShowResult(CombatSession battle)
         {
             var a = battle.CurrentAttack;
+            if (a.WheelHits > 1)
+            {
+                message.text = $"{battle.Parries} / {a.WheelHits} parried";
+                hint.text = a.Name;
+                return;
+            }
             if (battle.Result == DefenceResult.Miss)
             {
                 message.text = $"-{a.Damage} HP";
                 if (battle.Settings.HasBloodAmulet && (a.IsBlood || battle.Settings.HasThronePhase))
                     message.text += "   /   Amulet";
-                if (!battle.Attempt.HasValue)
+                if (a.WheelParry)
+                    hint.text = "Keep the marker in the safe zone until impact";
+                else if (!battle.Attempt.HasValue)
                     hint.text = "Missed";
                 else if (battle.Attempt != a.Required)
                     hint.text = a.Directional ? $"Wrong direction   /   Use {a.KeyLabel}" : a.Required == Defence.Jump ? "Jump with Q" : "Parry with E";

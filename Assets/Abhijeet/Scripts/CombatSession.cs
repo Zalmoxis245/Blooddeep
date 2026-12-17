@@ -19,6 +19,15 @@ namespace Blooddeep.Combat
         public float RiseProgress => Phase == CombatPhase.Rising ? (float)(elapsed / RiseSeconds) : 0;
         public int Potions { get; private set; }
         public double Marker { get; private set; }
+        public double WheelPosition { get; private set; }
+        public int Parries { get; private set; }
+        public bool Feinted { get; private set; }
+
+        public void Scroll(double steps)
+        {
+            if (CurrentAttack.WheelParry && (Phase == CombatPhase.Ready || Phase == CombatPhase.Defending))
+                WheelPosition = Math.Clamp(WheelPosition + steps * .08, 0, 1);
+        }
         public double Charge { get; private set; }
         public double ChargeGained { get; private set; }
         public bool Finished => Phase == CombatPhase.Victory || Phase == CombatPhase.Defeat;
@@ -39,6 +48,9 @@ namespace Blooddeep.Combat
         private Defence[] arrows = Array.Empty<Defence>();
         public int Taps { get; private set; }
         public int Note { get; private set; }
+        public int Lane { get; private set; }
+        public int SafeLane { get; private set; }
+        private bool swift;
         public Defence ArrowAt(int index) => arrows[index];
         private bool allPerfect;
 
@@ -79,6 +91,25 @@ namespace Blooddeep.Combat
         {
             Taps = 0;
             var attack = CurrentAttack;
+            if (attack.WheelParry)
+            {
+                Note = Parries = 0;
+                Feinted = false;
+                WheelPosition = .5;
+                // Start outside the guard zone, two to five wheel clicks away.
+                float distance = random.Next(2, attack.Technique == GeneralMove.FalseExecution ? 4 : 6)
+                    * .08f + (float)random.NextDouble() * .06f - .03f;
+                attack.ZoneCenter = .5f + (random.Next(2) == 0 ? distance : -distance);
+                return;
+            }
+            if (attack.UsesLanes)
+            {
+                Lane = 1;
+                SafeLane = random.Next(2)*2;
+                Note = 0;
+                swift = true;
+                return;
+            }
             if (attack.Directional)
             {
                 Note = 0;
@@ -136,13 +167,52 @@ namespace Blooddeep.Combat
                 elapsed += step;
                 seconds -= step;
                 if (Phase == CombatPhase.Defending)
+                {
                     Marker = elapsed / CurrentAttack.TravelSeconds;
+                    if (CurrentAttack.Technique == GeneralMove.FalseExecution && !Feinted && Marker >= .45)
+                    {
+                        CurrentAttack.ZoneCenter = 1 - CurrentAttack.ZoneCenter;
+                        Feinted = true;
+                    }
+                }
 
                 if (elapsed + 1e-9 < end)
                     return;
                 if (Phase == CombatPhase.Defending)
                 {
                     Marker = 1;
+                    if (CurrentAttack.WheelParry)
+                    {
+                        Attempt = Defence.Parry;
+                        var grade = CurrentAttack.Judge(Defence.Parry, WheelPosition);
+                        if (grade != DefenceResult.Miss) Parries++;
+                        Resolve(grade);
+                        if (Health > 0 && Note + 1 < CurrentAttack.WheelHits)
+                        {
+                            // Keep the cursor where the player left it, even on a missed hit.
+                            Note++;
+                            float shift = random.Next(2, 5) * .08f;
+                            bool right = WheelPosition < shift + .09 ||
+                                (WheelPosition <= .91 - shift && random.Next(2) == 0);
+                            CurrentAttack.ZoneCenter = (float)WheelPosition + (right ? shift : -shift);
+                            elapsed = Marker = 0;
+                            Phase = CombatPhase.Defending;
+                            SweepStarted?.Invoke(CurrentAttack);
+                        }
+                        continue;
+                    }
+                    if (CurrentAttack.UsesLanes && Lane == SafeLane)
+                    {
+                        if (Note + 1 == CurrentAttack.Pulses)
+                            Resolve(swift ? DefenceResult.Perfect : DefenceResult.Block);
+                        else
+                        {
+                            Note++;
+                            SafeLane = (Lane + 1 + random.Next(2)) % 3;
+                            elapsed = Marker = 0;
+                        }
+                        continue;
+                    }
                     Resolve(DefenceResult.Miss);
                     continue;
                 }
@@ -193,8 +263,19 @@ namespace Blooddeep.Combat
 
         public void React(Defence input)
         {
-            if (Phase != CombatPhase.Defending || CurrentAttack.Grab)
+            if (Phase != CombatPhase.Defending || CurrentAttack.Grab || CurrentAttack.WheelParry)
                 return;
+            if (CurrentAttack.UsesLanes)
+            {
+                int target = input == Defence.Left ? 0 : input == Defence.Down ? 1 :
+                    input == Defence.Right ? 2 : Lane;
+                if (target != Lane)
+                {
+                    Lane = target;
+                    swift &= Marker <= .55 && Lane == SafeLane;
+                }
+                return;
+            }
             Attempt = input;
             var attack = CurrentAttack;
             var grade = attack.Judge(input, Marker);
@@ -230,8 +311,9 @@ namespace Blooddeep.Combat
                 float gain = Settings.DefenceCharge;
                 if (result == DefenceResult.Perfect)
                     gain += Settings.PerfectBonus;
-                ChargeGained = Math.Min(1 - Charge, gain);
+                ChargeGained = Math.Min(1 - Charge, gain / CurrentAttack.WheelHits);
                 Charge += ChargeGained;
+                if (Charge > .999999) Charge = 1;
             }
             Phase = Health == 0 ? CombatPhase.Defeat : CombatPhase.Feedback;
         }
