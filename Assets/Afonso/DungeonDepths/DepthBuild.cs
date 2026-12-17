@@ -12,10 +12,15 @@ namespace BloodDeep.Afonso
         static void Register(){
             if(!AssetDatabase.LoadAssetAtPath<SceneAsset>(DepthJourney.Path))return;
             var scenes=new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            if(scenes.Any(s=>s.path==DepthJourney.Path))return;
-            scenes.Add(new EditorBuildSettingsScene(DepthJourney.Path,true));
+            bool changed=false;
+            foreach(string p in new[]{DepthJourney.Path,DepthJourney.CourtPath}){
+                if(!AssetDatabase.LoadAssetAtPath<SceneAsset>(p)||scenes.Any(s=>s.path==p))continue;
+                scenes.Add(new EditorBuildSettingsScene(p,true));changed=true;
+            }
+            if(!changed)return;
             EditorBuildSettings.scenes=scenes.ToArray();
         }
     }
 }
 #endif
+
