@@ -27,7 +27,12 @@ namespace BloodDeep.Afonso
         const float PickupRadius = 1.85f;
         bool NearAmulet(Vector2 p) => brideDown && !HasBloodAmulet && Vector2.Distance(p,AmuletSpot)<PickupRadius;
         SpriteRenderer shortcut,treasury;
-        bool eliteDown;
+        bool eliteDown,opened,ashTaken;
+        DepthSupplies items;
+        SpriteRenderer cache,ashDrop;
+        static readonly Vector2 CacheSpot=new(76,-15);
+        bool NearAsh(Vector2 p)=>ashDrop&&!ashTaken&&Vector2.Distance(p,ashDrop.transform.position)<PickupRadius;
+        bool NearCache(Vector2 p)=>brideDown&&!opened&&Vector2.Distance(p,CacheSpot)<PickupRadius;
         bool TrialDone => spikes && spikes.Cleared && spikes.enabled;
         bool CanLoot => TrialDone && eliteDown;
         bool brideDown,key,looted,hint,won,fighting;
@@ -47,7 +52,7 @@ namespace BloodDeep.Afonso
             amulet=gameObject.AddComponent<BloodAmulet>();
             combat=FindFirstObjectByType<CombatManager>();
             combat.Stage.Player=GetComponent<SpriteRenderer>();
-            cam=Camera.main;
+            cam=Camera.main;items=gameObject.AddComponent<DepthSupplies>();items.Setup(combat,grace,sound,journey);
             if(DepthJourney.Court){
                 if(GetComponent<DepthJourney>().CarrySword)grace.Collect();
                 guards=FindObjectsByType<CastleMonster>(FindObjectsSortMode.None);
@@ -59,8 +64,8 @@ namespace BloodDeep.Afonso
                 guards[guards.Length-1]=archmage;
                 return;
             }
-            spikes=GetComponent<SpikeHall>();
-            shortcut=sound.Mark("Spike seal",7,new Vector2(52,6.5f));
+            cache=sound.Mark("Garlic chest",7,CacheSpot);spikes=GetComponent<SpikeHall>();
+            shortcut=sound.Mark("Bell seal",7,new Vector2(52,6.5f));
             treasury=sound.Mark("Knight seal",7,new Vector2(60.7f,13.5f));
             shortcut.color=treasury.color=new Color(1,.28f,.25f);
             shortcut.transform.localScale=new Vector3(1.5f,1,1);
@@ -81,7 +86,7 @@ namespace BloodDeep.Afonso
             if(won)return "East to the Crimson Court";
             var p=transform.position;
             if(!TrialDone && p.y>3 && p.x>45)return "West hall, then north";
-            if(p.y>=8 && !TrialDone)return "Clear both spike rows";
+            if(p.y>=8 && !TrialDone)return "Silence the cursed bell";
             if(p.y>=8 && !eliteDown)return "Defeat Blood Knight Commander";
             if(p.y>=8 && !looted)return "Open the eastern chest";
             if(key)return "Defeat the Crimson Matron";
@@ -99,7 +104,7 @@ namespace BloodDeep.Afonso
                 for(int i=0;i<3;i++)if(Mathf.Abs(p.x-48-i*4)<1.7f)
                     return "Press rune "+new[]{"I","II","III"}[i]+"   ("+progress+"/3)";
             }
-            if(NearAmulet(p))return "Equip Blood Amulet";
+            if(NearAsh(p))return "Take Ward Ash";if(NearCache(p))return "Open supply chest";if(NearAmulet(p))return "Equip Blood Amulet";
             if(brideDown&&!key&&!won&&Vector2.Distance(p,KeySpot)<PickupRadius)return "Take the Matron key";
             if(CanLoot&&!looted&&Vector2.Distance(p,new Vector2(72,14))<2.5f)return "Open the reliquary";
             if(p.x>57&&p.x<61 && Mathf.Abs(p.y)<2&&!key&&!won)return "Check Matron gate";
@@ -111,7 +116,9 @@ namespace BloodDeep.Afonso
             if(court){court.Use();return;}
             if(won && transform.position.x>74){GetComponent<DepthJourney>().TravelTo(DepthJourney.CourtPath,grace.Owned);return;}
             Vector2 p=transform.position;
-            if(p.y>3 && !TrialDone){hud.Notify("Clear the spike trials north of the western hall.");return;}
+            if(NearAsh(p)){ashTaken=true;ashDrop.enabled=false;items.ash++;sound.Cue("Brass");hud.Notify("Ward Ash +1   /   C in combat to halve the next hit");return;}
+            if(NearCache(p)){opened=true;cache.sprite=sound.Icon(8);items.garlic++;sound.Cue("Latch");hud.Notify("Garlic +1   /   C in combat for two stronger hits");return;}
+            if(p.y>3 && !TrialDone){hud.Notify("Silence the cursed bell north of the western hall.");return;}
             if(p.x<40){
                 hint=true; sound.Cue("Page");hud.Notify("The prisoner's note    /    II, then I, then III.");return;
             }
@@ -177,7 +184,13 @@ namespace BloodDeep.Afonso
                 g.ShowAttack(combat.Battle);yield return null;
             }
             combat.enabled=false;hud.health=combat.Battle.Health;hud.potions=combat.Battle.Potions;
+            bool priest=!court && s.EnemyName=="Hollow Priest";
+            var lootAt=g.transform.position;
             yield return g.Fall();
+            if(priest){
+                ashDrop=sound.Mark("Ward Ash",9,lootAt);
+                ashDrop.color=new Color(.56f,.86f,1);
+            }
             if(court) court.Victory(target);
             else if(target.y < -8 && target.x > 65){
                 brideDown=true;
@@ -190,7 +203,7 @@ namespace BloodDeep.Afonso
             }
             yield return Pan(origin,view,zoom);
             hud.enabled=true;move.enabled=true;fighting=false;
-            hud.Notify(won?"The Matron has fallen. Use the east passage.":
+            hud.Notify(priest?"Hollow Priest dropped Ward Ash. Press E at the blue glow.":won?"The Matron has fallen. Use the east passage.":
                 !court && target.y < -8 && target.x > 65 ? "The Bride dropped a Blood Amulet south of the key." :
                 s.EnemyName+" defeated.");
         }

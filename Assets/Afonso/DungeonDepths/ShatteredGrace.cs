@@ -65,7 +65,7 @@ namespace BloodDeep.Afonso
             if(!casting)return;
             if(slash)slash.forceRenderingOff=hidden;
 
-            casting=false;
+            casting=false;if(combat)combat.StrikeSpeed=1f;
         }
         void OnDisable()=>FinishCast();
         void OnDestroy(){if(wave)Destroy(wave);foreach(var pose in poses)if(pose)Destroy(pose);}
@@ -82,8 +82,8 @@ namespace BloodDeep.Afonso
                 slash=child?child.GetComponent<SpriteRenderer>():null;
                 if(slash){hidden=slash.forceRenderingOff;slash.forceRenderingOff=true;}
                 clock=0;impact=-1;casting=true;
-            }else if(Application.isFocused)clock+=Mathf.Min(Time.deltaTime,.05f);
-            target=foe.bounds.center;
+            }else if(Application.isFocused)clock+=Mathf.Min(Time.deltaTime*combat.StrikeSpeed,.05f);
+            combat.StrikeSpeed=clock<.085f?1f:clock<.39f?.32f:1f;target=foe.bounds.center;
             if(impact<0 && b.EnemyHealth<hp){
                 impact=clock;
             }

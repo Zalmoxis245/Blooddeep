@@ -13,7 +13,7 @@ namespace Blooddeep.Combat
         public CombatStage Stage => stage;
 
         public CombatSession Battle { get; private set; }
-        public bool IsAttacking => motion != null && motion.Attacking;
+        public float StrikeSpeed {get;set;} = 1f; public bool IsAttacking => motion != null && motion.Attacking;
         public event Action<CombatSession> BattleEnded;
         public event Action<AttackPattern> SweepStarted;
 
@@ -133,7 +133,7 @@ namespace Blooddeep.Combat
                 sounds?.Land();
             if (IsAttacking)
             {
-                if (motion.AdvanceStrike(Time.deltaTime))
+                if (motion.AdvanceStrike(Time.deltaTime * StrikeSpeed))
                     DealDamage();
             }
             else if (Battle.Finished)

@@ -21,8 +21,8 @@ namespace BloodDeep.Afonso
 
         readonly int[] pattern=new int[4];
         int Count => 3+index;
-        public string Heading => "SPIKES  "+(index+1)+"/2    /    STEP  "+(step+1)+"/"+Count;
-        public string Button => pattern[step]==0?"Q    /    LEFT CLICK":"E    /    RIGHT CLICK";
+        public string Heading => bell?"CURSED BELL   /   "+(step+1)+" of 3": "SPIKES  "+(index+1)+"/2    /    STEP  "+(step+1)+"/"+Count;
+        public string Button => bell?(Aligned?"SPACE   /   NOW":"SPACE when the rings align"): pattern[step]==0?"Q    /    LEFT CLICK":"E    /    RIGHT CLICK";
         float Limit => Mathf.Max(.55f,hud.dodgeSeconds*(index==0?.95f:.78f));
         void Pattern(){
             step=0;
@@ -46,7 +46,72 @@ namespace BloodDeep.Afonso
         public bool Busy { get; private set; }
         public bool Waiting => Busy && !resolving;
         public bool Cleared => index >= centers.Length;
-        public float Remaining => Mathf.Clamp01(1f-elapsed/Mathf.Max(.1f,Limit));
+        public float Remaining => bell?Mathf.Clamp01(1-elapsed/Beat): Mathf.Clamp01(1f-elapsed/Mathf.Max(.1f,Limit));
+
+        bool bell;
+        SpriteRenderer ward, pulse;
+        Texture2D circle;
+        Sprite ring;
+        float Beat => 1.38f-.2f*step;
+        float Radius => Mathf.Lerp(6.5f,1f,elapsed/Beat);
+        bool Aligned => Mathf.Abs(Radius-2.65f)<.74f;
+        void BuildBell(){
+            bell=true;
+            floor=new GameObject("Bell of the damned").transform;
+            floor.SetParent(transform.parent,true);
+            floor.position=new Vector3(34,14,0);
+            circle=new Texture2D(128,128,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
+            for(int y=0;y<128;y++)for(int x=0;x<128;x++){
+                float u=x-63.5f,v=y-63.5f;
+                float r=Mathf.Sqrt(u*u+v*v);
+                float spoke=Mathf.Abs(Mathf.Sin(6*Mathf.Atan2(v,u)));
+                float alpha=Mathf.Abs(r-58)<1.4f || (r>49 && r<63 && spoke<.15f)?1:
+                    Mathf.Abs(r-54)<.8f?.57f:Mathf.Clamp01(1-Mathf.Abs(r-58)/6)*.36f;
+                circle.SetPixel(x,y,new Color(1,1,1,alpha));
+            }
+            circle.Apply(false,true);
+            ring=Sprite.Create(circle,new Rect(0,0,128,128),Vector2.one*.5f,128,0,SpriteMeshType.FullRect);
+            SpriteRenderer Ring(string title,int order){
+                var sr=new GameObject(title).AddComponent<SpriteRenderer>();
+                sr.transform.SetParent(floor,false);sr.sprite=ring;sr.sortingOrder=order;return sr;
+            }
+            ward=Ring("Golden ward",-4);pulse=Ring("Blood echo",-3);
+            ward.transform.localScale=Vector3.one*2.65f;
+            ward.color=new Color(1,.79f,.32f);
+        }
+        void Toll(){
+            if(!Busy){
+                pulse.transform.localScale=Vector3.one*(3.25f+.22f*Mathf.Sin(Time.time*3));
+                pulse.color=new Color(.94f,.09f,.21f,.8f);
+                if(!movement.enabled || transform.position.y<9 || transform.position.y>19 ||
+                    transform.position.x<32.4f || transform.position.x>38.8f)return;
+                start=transform.position;original=actor.color;
+                movement.enabled=false;Busy=true;step=0;elapsed=0;
+                floor.position=start;room.Cue("Bell");return;
+            }
+            elapsed+=Time.deltaTime;
+            if(resolving){
+                float t=Mathf.Clamp01(elapsed/.48f);
+                pulse.transform.localScale=Vector3.one*(2.65f+4*t);
+                pulse.color=new Color(1,.83f,.45f,1-t);
+                if(t>=1){index=centers.Length;Busy=resolving=false;floor.gameObject.SetActive(false);
+                    movement.enabled=true;hud.Notify("Bell silenced. Defeat the Blood Knight Commander.");}
+                return;
+            }
+            pulse.transform.localScale=Vector3.one*Radius;
+            pulse.color=Aligned?Color.white:new Color(1,.12f,.24f);
+            actor.color=original;
+            bool press=Keyboard.current?.spaceKey.wasPressedThisFrame==true;
+            if(!press && elapsed<Beat)return;
+            if(press && Aligned){
+                step++;room.Cue(step==3?"Brass":"Bell");resolving=step==3;
+            }else{
+                int harm=Mathf.Clamp(hud.spikeDamage,0,Mathf.Max(0,hud.health-1));
+                hud.TakeDamage(harm);room.Cue("Impact");
+                hud.Notify((press?"Too early or late":"Missed the toll")+"   -"+harm+" HP   /   Retry this beat");
+            }
+            elapsed=0;
+        }
 
         void Start()
         {
@@ -55,7 +120,7 @@ namespace BloodDeep.Afonso
             room=GetComponent<RouteDetails>();
             movement=GetComponent<BrenusMovement>();
             actor=GetComponent<SpriteRenderer>();
-            var sheet=Resources.Load<Texture2D>("BDHallSpikes");
+            if(DepthJourney.Inside){BuildBell();return;} var sheet=Resources.Load<Texture2D>("BDHallSpikes");
             if(!sheet || sheet.width!=144 || sheet.height!=400){
                 Debug.LogError("Spike hall needs the 144 x 400 trap sheet.",this);
                 index=centers.Length; enabled=false; return;
@@ -86,7 +151,7 @@ namespace BloodDeep.Afonso
 
         void LateUpdate()
         {
-            if(Cleared || !hud.enabled || Time.deltaTime<=0) return;
+            if(Cleared || !hud.enabled || Time.deltaTime<=0) return; if(bell){Toll();return;}
             if(!Busy){
                 
                 if(DepthJourney.Inside && (transform.position.y<9 || transform.position.y>19 || transform.position.x>centers[index]+1.25f))return;
@@ -145,7 +210,7 @@ namespace BloodDeep.Afonso
         }
         void OnDestroy()
         {
-            if(floor)Destroy(floor.gameObject);
+            if(circle)Destroy(circle);if(ring)Destroy(ring);if(floor)Destroy(floor.gameObject);
             foreach(var sprite in frames)if(sprite)Destroy(sprite);
         }
     }
