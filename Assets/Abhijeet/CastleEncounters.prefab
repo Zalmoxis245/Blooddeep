@@ -591,6 +591,15 @@ MonoBehaviour:
       ZoneCenter: 0.72
       ZoneWidth: 0.19
       PerfectWidth: 0.059
+    - Name: Sundered Grace
+      GraceWave: 1
+      Required: 0
+      Damage: 30
+      TravelSeconds: 1.36
+      VaryZone: 0
+      ZoneCenter: 0.72
+      ZoneWidth: 0.15
+      PerfectWidth: 0.045
     - Name: Judgement
       Required: 0
       Damage: 17
@@ -906,6 +915,7 @@ MonoBehaviour:
       ZoneWidth: 0.155
       PerfectWidth: 0.048
     - Name: Crimson tide
+      BloodMagic: 1
       Required: 1
       Damage: 18
       TravelSeconds: 0.93
@@ -914,6 +924,7 @@ MonoBehaviour:
       ZoneWidth: 0.145
       PerfectWidth: 0.045
     - Name: Midnight feast
+      BloodMagic: 1
       Required: 0
       Damage: 20
       TravelSeconds: 0.88

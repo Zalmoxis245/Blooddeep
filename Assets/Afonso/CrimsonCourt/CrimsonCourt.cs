@@ -202,7 +202,10 @@ public sealed class CrimsonCourt:MonoBehaviour {
             claw.transform.localScale=new Vector3(1,Mathf.SmoothStep(0,1,(t-.78f)*4),1);
             if(t>=1){
                 rising=false;waves++;nextWave=Time.time+.64f;
-                if(Vector2.Distance(P,mark)<1.42f)Hurt(12,"Blood hand caught you.");
+                if(Vector2.Distance(P,mark)<1.42f){
+                    bool protectedByAmulet=GetComponent<DepthJourney>().HasBloodAmulet;
+                    Hurt(protectedByAmulet?BloodAmulet.Reduce(12):12,"Blood hand caught you.");
+                }
                 else audioFx.Cue("Rush");
             }
         }else{

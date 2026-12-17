@@ -546,6 +546,14 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -0.398
       objectReference: {fileID: 0}
+    - target: {fileID: 7411331327347772984, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
+      propertyPath: m_Name
+      value: Blood Knight Commander
+      objectReference: {fileID: 0}
+    - target: {fileID: 1452154230866901952, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
+      propertyPath: settings.EnemyName
+      value: Blood Knight Commander
+      objectReference: {fileID: 0}
     - target: {fileID: 6628667197286327211, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
       propertyPath: m_LocalPosition.x
       value: 54

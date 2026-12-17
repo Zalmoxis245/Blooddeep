@@ -45,10 +45,20 @@ namespace Blooddeep.Combat
         public CombatSession(CombatSettings settings, int? startingHealth = null)
         {
             Settings = settings?.Snapshot() ?? throw new ArgumentNullException(nameof(settings));
+            // Apply once to this battle's copy, before phase two and Court wards take snapshots.
+            if (Settings.HasBloodAmulet)
+                foreach (var move in Settings.Attacks)
+                    if (move.IsBlood || Settings.HasThronePhase)
+                        move.Damage = BloodAmulet.Reduce(move.Damage);
             if (Settings.HasThronePhase)
             {
                 // Preserve the original timings for phase two and a fresh copy for each retry.
                 enraged = Settings.Snapshot();
+                foreach (var move in enraged.Attacks)
+                {
+                    move.Name = move.RageName ?? move.Name;
+                    if (move.Grab) move.Drain = 10;
+                }
                 Settings.ReadySeconds = .85f;
                 foreach (var move in Settings.Attacks)
                 {
@@ -211,7 +221,10 @@ namespace Blooddeep.Combat
             Result = result;
             ChargeGained = 0;
             if (result == DefenceResult.Miss)
+            {
+                EnemyHealth = Math.Min(Settings.EnemyHealth, EnemyHealth + Math.Min(Health, CurrentAttack.Drain));
                 Health = Math.Max(0, Health - CurrentAttack.Damage);
+            }
             else
             {
                 float gain = Settings.DefenceCharge;

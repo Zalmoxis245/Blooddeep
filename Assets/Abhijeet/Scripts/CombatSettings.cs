@@ -10,8 +10,13 @@ namespace Blooddeep.Combat
     public sealed class AttackPattern
     {
         public string Name = "Rising punch";
+        [NonSerialized] public string RageName;
+        [NonSerialized] public int Drain;
         public BloodSpell Spell;
         public bool Screech;
+        public bool GraceWave;
+        public bool BloodMagic;
+        public bool IsBlood => BloodMagic || GraceWave || Spell != BloodSpell.None;
         public Defence Required = Defence.Parry;
         public int ArrowCount = 1;
         public int RequiredTaps;
@@ -53,6 +58,7 @@ namespace Blooddeep.Combat
         public string EnemyName = "Werewolf";
         [NonSerialized] public bool Pursuit;
         [NonSerialized] public bool HasThronePhase;
+        [NonSerialized] public bool HasBloodAmulet;
         public int MaxHealth = 100;
         public int EnemyHealth = 60;
         public int AttackDamage = 20;

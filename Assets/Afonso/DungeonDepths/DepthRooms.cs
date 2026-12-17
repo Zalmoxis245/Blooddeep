@@ -19,12 +19,20 @@ namespace BloodDeep.Afonso
         ShatteredGrace grace;
         SpikeHall spikes;
         CrimsonCourt court;
+        DepthJourney journey;
+        BloodAmulet amulet;
+        static readonly Vector2 KeySpot = new(72,-13);
+        static readonly Vector2 AmuletSpot = new(72,-17);
+        const float PickupRadius = 1.85f;
+        bool NearAmulet(Vector2 p) => brideDown && !HasBloodAmulet && Vector2.Distance(p,AmuletSpot)<PickupRadius;
         SpriteRenderer shortcut,treasury;
         bool eliteDown;
         bool TrialDone => spikes && spikes.Cleared && spikes.enabled;
         bool CanLoot => TrialDone && eliteDown;
         bool brideDown,key,looted,hint,won,fighting;
         public bool HasSeal => key;
+        public bool HasBloodAmulet => journey && journey.HasBloodAmulet;
+        public Texture2D AmuletIcon => amulet.Icon;
         bool Solved => progress==3;
         public bool Allows(Vector2 p) => court?court.Allows(p):(TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
         void Awake(){
@@ -33,6 +41,8 @@ namespace BloodDeep.Afonso
             grace=gameObject.AddComponent<ShatteredGrace>();
         }
         void Start(){
+            journey=GetComponent<DepthJourney>();
+            amulet=gameObject.AddComponent<BloodAmulet>();
             combat=FindFirstObjectByType<CombatManager>();
             combat.Stage.Player=GetComponent<SpriteRenderer>();
             cam=Camera.main;
@@ -54,7 +64,7 @@ namespace BloodDeep.Afonso
             seal=sound.Mark("Rune lock",7,new Vector2(60.7f,-14.5f));
             gate.color=new Color(1,.32f,.28f);seal.color=new Color(.25f,1,.9f);
             gate.transform.localScale=seal.transform.localScale=new Vector3(.65f,2.2f,1);
-            relic=sound.Mark("Matron key",9,new Vector2(72,-13));
+            relic=sound.Mark("Matron key",9,KeySpot);
             treasure=sound.Mark("Reliquary",7,new Vector2(72,14));
             star=sound.Mark("Prisoner's inscription",6,new Vector2(32,-14));
         }
@@ -64,7 +74,7 @@ namespace BloodDeep.Afonso
             var p=transform.position;
             if(!TrialDone && p.y>3 && p.x>45)return "West hall, then north";
             if(p.y>=8 && !TrialDone)return "Clear both spike rows";
-            if(p.y>=8 && !eliteDown)return "Defeat the Blood Knight";
+            if(p.y>=8 && !eliteDown)return "Defeat Blood Knight Commander";
             if(p.y>=8 && !looted)return "Open the eastern chest";
             if(key)return "Defeat the Crimson Matron";
             if(Solved)return brideDown ? "Take the key to the east" : "Defeat the Veiled Bride";
@@ -81,7 +91,8 @@ namespace BloodDeep.Afonso
                 for(int i=0;i<3;i++)if(Mathf.Abs(p.x-48-i*4)<1.7f)
                     return "Press rune "+new[]{"I","II","III"}[i]+"   ("+progress+"/3)";
             }
-            if(brideDown&&!key&&!won&&Vector2.Distance(p,new Vector2(72,-14))<2.5f)return "Take the Matron key";
+            if(NearAmulet(p))return "Equip Blood Amulet";
+            if(brideDown&&!key&&!won&&Vector2.Distance(p,KeySpot)<PickupRadius)return "Take the Matron key";
             if(CanLoot&&!looted&&Vector2.Distance(p,new Vector2(72,14))<2.5f)return "Open the reliquary";
             if(p.x>57&&p.x<61 && Mathf.Abs(p.y)<2&&!key&&!won)return "Check Matron gate";
             if(p.x>57&&p.x<61 && Mathf.Abs(p.y+14)<2&&!Solved)return "Check rune lock";
@@ -105,13 +116,22 @@ namespace BloodDeep.Afonso
                 return;
             }
             if(p.x<62){KeyHint();return;}
+            if(NearAmulet(p)){
+                journey.EquipBloodAmulet();amulet.Collect();sound.Cue("Brass");
+                hud.Notify("Blood Amulet equipped    /    30% less blood damage");
+                return;
+            }
             if(p.y>0){
                 if(!CanLoot || looted)return;
                 looted=true;treasure.sprite=sound.Icon(8);hud.potions++;
                 grace.Collect();sound.Cue("Brass");
                 hud.Notify("+1 potion and Shattered Grace   /   F to equip in battle");
             }
-            else{key=true;gate.enabled=relic.enabled=false;sound.Cue("Brass");hud.Notify("Matron key acquired. The central east gate opens.");}
+            else{
+                key=true;gate.enabled=relic.enabled=false;
+                sound.Cue("Brass");
+                hud.Notify("Matron key acquired. The central east gate opens.");
+            }
         }
         public void KeyHint(){
             hud.Notify(won?"The Matron has fallen.":key?"The Matron gate is open. Return to the middle passage.":
@@ -142,6 +162,7 @@ namespace BloodDeep.Afonso
             if(throne)focus.y=1.55f;
             yield return Pan(target,focus,Mathf.Max(throne?5.6f:2.7f,3.6f/cam.aspect));
             var s=g.Settings;s.MaxHealth=hud.maxHealth;s.PotionCount=hud.potions;s.HealAmount=hud.healing;
+            s.HasBloodAmulet=HasBloodAmulet;
             grace.Begin();combat.BeginBattle(s,hud.health);combat.enabled=true;
             while(combat.Battle.Phase!=CombatPhase.Victory || combat.IsAttacking){
                 g.ShowAttack(combat.Battle);yield return null;
@@ -149,7 +170,10 @@ namespace BloodDeep.Afonso
             combat.enabled=false;hud.health=combat.Battle.Health;hud.potions=combat.Battle.Potions;
             yield return g.Fall();
             if(court) court.Victory(target);
-            else if(target.y < -8 && target.x > 65)brideDown=true;
+            else if(target.y < -8 && target.x > 65){
+                brideDown=true;
+                amulet.Drop(AmuletSpot,g.Art);
+            }
             else if(target.y>8)eliteDown=true;
             else if(target.x>65 && Mathf.Abs(target.y)<5){
                 won=true;key=false;
@@ -157,7 +181,9 @@ namespace BloodDeep.Afonso
             }
             yield return Pan(origin,view,zoom);
             hud.enabled=true;move.enabled=true;fighting=false;
-            hud.Notify(won?"The Matron has fallen. Use the east passage.":s.EnemyName+" defeated.");
+            hud.Notify(won?"The Matron has fallen. Use the east passage.":
+                !court && target.y < -8 && target.x > 65 ? "The Bride dropped a Blood Amulet south of the key." :
+                s.EnemyName+" defeated.");
         }
         IEnumerator Pan(Vector3 goal,Vector3 cameraGoal,float size){
             var start=transform.position;var from=cam.transform.position;float z=cam.orthographicSize;

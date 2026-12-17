@@ -63,7 +63,8 @@ namespace Blooddeep.Editor
         static void Label(string name, Vector3 position)
         {
             var p = HandleUtility.WorldToGUIPoint(position + Vector3.up * 2.25f);
-            var rect = new Rect(p.x - 66, p.y - 21, 132, 19);
+            float width = Mathf.Max(132, EditorStyles.boldLabel.CalcSize(new GUIContent(name)).x + 12);
+            var rect = new Rect(p.x - width / 2, p.y - 21, width, 19);
             EditorGUI.DrawRect(rect, new Color32(23, 13, 23, 225));
             var style = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
             style.normal.textColor = new Color32(255, 211, 136, 255);

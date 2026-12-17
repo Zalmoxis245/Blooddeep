@@ -131,8 +131,8 @@ namespace Blooddeep.Combat
                     if (grabbed)
                     {
                         message.color = new Color32(255, 189, 93, 255);
-                        message.text = preview ? "THE MATRON REACHES FOR YOU" : "TAP  [SPACE]  RAPIDLY";
-                        hint.text = preview ? "Get ready to break his grip" :
+                        message.text = preview ? (battle.Enraged ? "BLOOD TITHE" : "THE MATRON REACHES FOR YOU") : "TAP  [SPACE]  RAPIDLY";
+                        hint.text = preview ? (battle.Enraged ? "Break free or she heals up to 10 HP" : "Get ready to break her grip") :
                             $"Break free    {battle.Taps} / {a.RequiredTaps}    before the red bar empties";
                         break;
                     }
@@ -146,6 +146,12 @@ namespace Blooddeep.Combat
                     // Keep the cue in one place from the warning through the entire sweep.
                     message.color = jump ? jumpColor : parryColor;
                     message.text = key;
+                    if (a.GraceWave)
+                    {
+                        message.color = new Color32(255, 208, 102, 255);
+                        hint.text = $"{a.Name}    /    Heavy strike    /    {a.Damage} damage";
+                        break;
+                    }
                     hint.text = lastPhase == CombatPhase.Ready && notice != null
                         ? $"{notice}    |    {a.Name}" : a.Name;
                     break;
@@ -188,6 +194,8 @@ namespace Blooddeep.Combat
             if (battle.Result == DefenceResult.Miss)
             {
                 message.text = $"-{a.Damage} HP";
+                if (battle.Settings.HasBloodAmulet && (a.IsBlood || battle.Settings.HasThronePhase))
+                    message.text += "   /   Amulet";
                 if (!battle.Attempt.HasValue)
                     hint.text = "Missed";
                 else if (battle.Attempt != a.Required)

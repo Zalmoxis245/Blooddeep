@@ -14,7 +14,7 @@ namespace BloodDeep.Afonso
         public static bool Inside => Court || SceneManager.GetActiveScene().name==Scene;
         class Carry {
             public int hp,max,pots,heal,damage;
-            public bool sword; public bool letter,key,used;
+            public bool sword,amulet; public bool letter,key,used;
             public float master,wind,ambience,fire,steps,bell,effects,seconds;
         }
         static Carry pending;
@@ -28,7 +28,7 @@ namespace BloodDeep.Afonso
             hud=GetComponent<ExplorationHUD>();
             move=GetComponent<BrenusMovement>();
             if(!Inside || pending==null)return;
-            var a=pending; CarrySword=a.sword; pending=null;
+            var a=pending; CarrySword=a.sword; HasBloodAmulet=a.amulet; pending=null;
             hud.health=a.hp;hud.maxHealth=a.max;hud.potions=a.pots;hud.healing=a.heal;
             hud.hasLetter=a.letter;hud.hasKey=a.key;hud.unlocked=a.used;
             hud.masterVolume=a.master;hud.wind=a.wind;hud.ambience=a.ambience;
@@ -37,6 +37,8 @@ namespace BloodDeep.Afonso
             opacity=1;
         }
         public bool CarrySword {get;private set;}
+        public bool HasBloodAmulet {get;private set;}
+        public void EquipBloodAmulet()=>HasBloodAmulet=true;
         void Start(){
             if(Inside){
                 hud.Notify(Court?"Crimson Court   /   Break the two seals":"Dungeon Depths    /    Enter the great hall");
@@ -56,7 +58,7 @@ namespace BloodDeep.Afonso
             if(loading)return;
             if(!Application.CanStreamedLevelBeLoaded(path)){hud.Notify("Scene missing from build list");return;}
             loading=true;
-            pending=new Carry{sword=sword,hp=hud.health,max=hud.maxHealth,pots=hud.potions,heal=hud.healing,
+            pending=new Carry{sword=sword,amulet=HasBloodAmulet,hp=hud.health,max=hud.maxHealth,pots=hud.potions,heal=hud.healing,
                 letter=hud.hasLetter,key=hud.hasKey,used=hud.unlocked,master=hud.masterVolume,
                 wind=hud.wind,ambience=hud.ambience,fire=hud.torches,steps=hud.footsteps,
                 bell=hud.bell,effects=hud.soundEffects,seconds=hud.dodgeSeconds,damage=hud.spikeDamage};

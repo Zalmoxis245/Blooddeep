@@ -224,6 +224,11 @@ namespace BloodDeep.Afonso
             for(int i=1;i<5;i++) Box(104+i*42.6f,59,1,14,new Color(0,0,0,.45f));
 
             Frame(w-342,18,324,68,bronze);
+            if(depths && depths.HasBloodAmulet){
+                Frame(18,100,244,36,bronze);
+                GUI.DrawTexture(new Rect(24,104,28,28),depths.AmuletIcon);
+                Text(59,100,199,36,"Blood damage  -30%",16,gold);
+            }
             Text(w-326,24,294,22,"CURRENT OBJECTIVE",14,gold);
             Text(w-326,45,294,32,Objective(),18,ivory);
 

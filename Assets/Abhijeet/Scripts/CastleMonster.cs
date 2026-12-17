@@ -15,7 +15,9 @@ namespace Blooddeep.Combat
         public SpriteRenderer Art { get; private set; }
         private Vector3 homePosition;
         private PriestBloodCast blood;
+        private MatronBloodArts rage;
         private BrideScreech voice;
+        private KnightGrace grace;
         private Sprite[] rise;
         private bool standing;
 
@@ -84,11 +86,20 @@ namespace Blooddeep.Combat
         {
             // Follow the same clock as the marker, including the randomly placed target.
             transform.position = homePosition;
+            if (battle.CurrentAttack.GraceWave &&
+                (battle.Phase == CombatPhase.Defending || battle.Phase == CombatPhase.Feedback))
+            {
+                if (!grace) grace = gameObject.AddComponent<KnightGrace>();
+                grace.Show(battle, Art, strike);
+                return;
+            }
+            if (grace) grace.Hide();
             if (battle.Settings.HasThronePhase)
             {
                 standing = battle.Enraged;
                 if (!standing)
                 {
+                    if (rage) rage.Hide();
                     if (!blood) blood = gameObject.AddComponent<PriestBloodCast>();
                     if (battle.Phase == CombatPhase.Rising)
                     {
@@ -107,6 +118,10 @@ namespace Blooddeep.Combat
                     float pulse = .56f + .12f * Mathf.Sin(Time.time * 8);
                     Art.color = new Color(1, pulse, pulse);
                 }
+                if (blood) blood.Hide();
+                if (!rage) rage = gameObject.AddComponent<MatronBloodArts>();
+                rage.Show(battle, Art, strike);
+                return;
             }
             if (battle.CurrentAttack.Screech && !voice)
                 voice = gameObject.AddComponent<BrideScreech>();
