@@ -39,6 +39,48 @@ namespace Blooddeep.Combat
             if (texture) Destroy(texture);
         }
 
+        public void ShowThrone(CombatSession battle)
+        {
+            // While seated the Matron attacks at range, including a binding spell for the grab.
+            if (battle.Phase == CombatPhase.PlayerTurn || battle.Finished) { Hide(); return; }
+            System.Array.Clear(pixels, 0, pixels.Length);
+            float time = -(float)battle.SecondsToImpact;
+            if (battle.Phase == CombatPhase.Rising)
+            {
+                float t = battle.RiseProgress;
+                for (int i = 0; i < 50; i++)
+                {
+                    float age = t * 1.7f - (i % 10) * .07f;
+                    if (age < 0 || age > 1) continue;
+                    float x = PriestX + Mathf.Cos(i * 2.4f) * (25 + age * 31);
+                    float y = 22 + age * (85 + i * 17 % 60);
+                    Drop(x, y, 4 * (1-age));
+                    Disc(x, y+1, 1.1f, Spark);
+                }
+            }
+            else if (battle.CurrentAttack.Grab)
+            {
+                if (battle.Phase != CombatPhase.Defending) { Hide(); return; }
+                float phase = (float)battle.SweepElapsedSeconds * 6;
+                for (int i = 0; i < 150; i++)
+                {
+                    float x = HeroX + 23 * Mathf.Cos(i * .12f + phase);
+                    Disc(x, 32 + i * .45f, 1.7f, Red);
+                }
+            }
+            else if (time < 0)
+            {
+                float t = Mathf.InverseLerp(-.44f, 0, time);
+                if (time < -.4f) Gather(Mathf.InverseLerp(-1, -.44f, time), time);
+                if (battle.CurrentAttack.Required == Defence.Jump) Tide(t);
+                else Bolt(t, false);
+            }
+            else if (time < .36f)
+                Burst(time, true, battle.Result != DefenceResult.Miss);
+            else { Hide(); return; }
+            Present();
+        }
+
         public void Show(CombatSession battle, SpriteRenderer priest, Sprite[] poses)
         {
             float time = -(float)battle.SecondsToImpact;
@@ -59,10 +101,15 @@ namespace Blooddeep.Combat
             }
             if (time >= 0)
             {
-                bool blocked = battle.Phase == CombatPhase.Feedback && battle.Result != DefenceResult.Miss;
+                bool dodged = battle.Phase == CombatPhase.Feedback && battle.Result != DefenceResult.Miss;
                 if (spell == BloodSpell.Tide && time < .16f) Tide(1 + time * 2);
-                Burst(time, spell == BloodSpell.Tide, blocked);
+                Burst(time, spell == BloodSpell.Tide, dodged);
             }
+            Present();
+        }
+
+        private void Present()
+        {
             texture.SetPixels32(pixels);
             texture.Apply(false, false);
             layer.enabled = true;
@@ -84,7 +131,7 @@ namespace Blooddeep.Combat
 
         void Bolt(float flight, bool rain)
         {
-            // The rain fans out above the target. The lance flies straight at chest height.
+            // The rain fans out above the target. The lance flies towards the feet.
             int spread = rain ? 1 : 0;
             for (int lane = -spread; lane <= spread; lane++)
             for (int i = 46; i >= 0; i--)
@@ -92,7 +139,7 @@ namespace Blooddeep.Combat
                 float t = Mathf.Max(0, flight - i * .008f);
                 float arc = Mathf.Sin(t * Mathf.PI);
                 float x = Mathf.Lerp(143, HeroX + 8, t) - (rain ? 19 * arc : 0) + lane * arc * 19;
-                float y = 90 - t * 26 + arc * (rain ? 50 + lane * 11 : 6);
+                float y = 90 - t * 60 + arc * (rain ? 50 + lane * 11 : 6);
                 float radius = (rain ? 5 : 9) * (1 - i / 48f);
                 if (i % 6 == 0) Drop(x + 5, y + Mathf.Sin(i * 7) * 13, radius * .32f);
                 if (i == 0) Drop(x, y, radius);
@@ -128,16 +175,16 @@ namespace Blooddeep.Combat
             }
         }
 
-        void Burst(float time, bool low, bool blocked)
+        void Burst(float time, bool low, bool dodged)
         {
             float t = time / .36f;
             for (int i = 0; i < 24; i++)
             {
                 float angle = i * 2.4f;
                 float speed = 18 + i * 13 % 32;
-                float x = HeroX + 8 + t * speed * (Mathf.Cos(angle) + (blocked ? .58f : -.42f));
-                float y = (low ? 26 : 60) + t * (18 + Mathf.Sin(angle) * speed) - 42 * t * t;
-                if (blocked && !low && i % 2 == 0) Disc(x, y, 3 * (1-t), Spark);
+                float x = HeroX + 8 + t * speed * (Mathf.Cos(angle) + (dodged ? -.9f : -.42f));
+                float y = (low ? 26 : 30) + t * (18 + Mathf.Sin(angle) * speed) - 42 * t * t;
+                if (dodged && !low && i % 2 == 0) Disc(x, y, 3 * (1-t), Spark);
                 else Drop(x, y, (2 + i % 4) * (1-t));
             }
         }

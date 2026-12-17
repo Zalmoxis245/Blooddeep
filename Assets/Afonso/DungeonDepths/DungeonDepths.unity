@@ -554,25 +554,9 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: 13.66
       objectReference: {fileID: 0}
-    - target: {fileID: 7922161291408438589, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 74
-      objectReference: {fileID: 0}
-    - target: {fileID: 7922161291408438589, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.267
-      objectReference: {fileID: 0}
-    - target: {fileID: 3099490487958082669, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
-      propertyPath: settings.EnemyName
-      value: Crypt Warden
-      objectReference: {fileID: 0}
     - target: {fileID: 8467360089790879411, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
-      propertyPath: m_Name
-      value: Crypt Warden
-      objectReference: {fileID: 0}
-    - target: {fileID: 3099490487958082669, guid: 1489cd27b9ebef54f88d56d3d1a8aede, type: 3}
-      propertyPath: settings.EnemyHealth
-      value: 100
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

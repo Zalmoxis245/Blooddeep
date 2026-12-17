@@ -2,7 +2,7 @@ using System;
 
 namespace Blooddeep.Combat
 {
-    public enum CombatPhase { Ready, Defending, Feedback, PlayerTurn, Victory, Defeat }
+    public enum CombatPhase { Ready, Defending, Feedback, PlayerTurn, Victory, Defeat, Rising }
 
     public sealed class CombatSession
     {
@@ -13,6 +13,10 @@ namespace Blooddeep.Combat
         public AttackPattern CurrentAttack => Settings.Attacks[attackIndex];
         public int Health { get; private set; }
         public int EnemyHealth { get; private set; }
+        private const double RiseSeconds = 1.65;
+        private readonly CombatSettings enraged;
+        public bool Enraged { get; private set; }
+        public float RiseProgress => Phase == CombatPhase.Rising ? (float)(elapsed / RiseSeconds) : 0;
         public int Potions { get; private set; }
         public double Marker { get; private set; }
         public double Charge { get; private set; }
@@ -25,6 +29,7 @@ namespace Blooddeep.Combat
             (Phase == CombatPhase.Ready ? Settings.ReadySeconds : 0) - elapsed;
 
         private int attackIndex;
+        private bool usedScreech;
         private double elapsed;
         private readonly Random random = new Random();
         private readonly int[] bands = { 0, 1, 2 };
@@ -40,6 +45,17 @@ namespace Blooddeep.Combat
         public CombatSession(CombatSettings settings, int? startingHealth = null)
         {
             Settings = settings?.Snapshot() ?? throw new ArgumentNullException(nameof(settings));
+            if (Settings.HasThronePhase)
+            {
+                // Preserve the original timings for phase two and a fresh copy for each retry.
+                enraged = Settings.Snapshot();
+                Settings.ReadySeconds = .85f;
+                foreach (var move in Settings.Attacks)
+                {
+                    move.TravelSeconds *= move.Grab ? 1.2f : 1.35f;
+                    if (move.Directional) move.ArrowCount = 4;
+                }
+            }
             Health = startingHealth ?? settings.MaxHealth;
             if (Health < 1 || Health > settings.MaxHealth)
                 throw new ArgumentOutOfRangeException(nameof(startingHealth));
@@ -95,7 +111,9 @@ namespace Blooddeep.Combat
             while (seconds > 0 && !Finished && Phase != CombatPhase.PlayerTurn)
             {
                 double end;
-                if (Phase == CombatPhase.Ready)
+                if (Phase == CombatPhase.Rising)
+                    end = RiseSeconds;
+                else if (Phase == CombatPhase.Ready)
                     end = Settings.ReadySeconds;
                 else if (Phase == CombatPhase.Defending)
                     end = CurrentAttack.Directional
@@ -120,9 +138,23 @@ namespace Blooddeep.Combat
                 }
 
                 elapsed = 0;
+                if (Phase == CombatPhase.Rising)
+                {
+                    Enraged = true;
+                    EnemyHealth = Settings.EnemyHealth;
+                    Settings.Attacks = enraged.Attacks;
+                    Settings.ReadySeconds = enraged.ReadySeconds;
+                    attackIndex = 0;
+                    PrepareZone();
+                    Phase = CombatPhase.Ready;
+                    continue;
+                }
                 if (Phase == CombatPhase.Feedback)
                 {
+                    usedScreech |= CurrentAttack.Screech;
                     attackIndex = (attackIndex + 1) % Settings.Attacks.Length;
+                    if (usedScreech && CurrentAttack.Screech)
+                        attackIndex = (attackIndex + 1) % Settings.Attacks.Length;
                     PrepareZone();
                 }
                 if (Charge >= 1)
@@ -214,6 +246,12 @@ namespace Blooddeep.Combat
         {
             Charge = 0;
             ChargeGained = 0;
+            if (EnemyHealth == 0 && enraged != null && !Enraged)
+            {
+                elapsed = 0;
+                Phase = CombatPhase.Rising;
+                return;
+            }
             Phase = EnemyHealth == 0 ? CombatPhase.Victory : CombatPhase.Ready;
         }
     }

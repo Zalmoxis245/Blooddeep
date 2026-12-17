@@ -276,7 +276,7 @@ MonoBehaviour:
     Attacks:
     - Name: Blood lance
       Spell: 1
-      Required: 0
+      Required: 1
       Damage: 11
       TravelSeconds: 1.38
       VaryZone: 1
@@ -294,7 +294,7 @@ MonoBehaviour:
       PerfectWidth: 0.073
     - Name: Crimson rain
       Spell: 3
-      Required: 0
+      Required: 1
       Damage: 15
       TravelSeconds: 1.28
       VaryZone: 1

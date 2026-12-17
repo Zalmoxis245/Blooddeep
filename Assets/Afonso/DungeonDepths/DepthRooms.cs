@@ -22,7 +22,7 @@ namespace BloodDeep.Afonso
         bool eliteDown;
         bool TrialDone => spikes && spikes.Cleared && spikes.enabled;
         bool CanLoot => TrialDone && eliteDown;
-        bool key,looted,hint,won,fighting;
+        bool brideDown,key,looted,hint,won,fighting;
         public bool HasSeal => key;
         bool Solved => progress==3;
         public bool Allows(Vector2 p) => (TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
@@ -42,11 +42,11 @@ namespace BloodDeep.Afonso
             shortcut.transform.localScale=new Vector3(1.5f,1,1);
             treasury.transform.localScale=new Vector3(.7f,2.5f,1);
             guards=DepthGuards.Populate(FindObjectsByType<CastleMonster>(FindObjectsSortMode.None));
-            gate=sound.Mark("Warden gate",7,new Vector2(60.7f,-.5f));
+            gate=sound.Mark("Matron gate",7,new Vector2(60.7f,-.5f));
             seal=sound.Mark("Rune lock",7,new Vector2(60.7f,-14.5f));
             gate.color=new Color(1,.32f,.28f);seal.color=new Color(.25f,1,.9f);
             gate.transform.localScale=seal.transform.localScale=new Vector3(.65f,2.2f,1);
-            relic=sound.Mark("Warden key",9,new Vector2(72,-13));
+            relic=sound.Mark("Matron key",9,new Vector2(72,-13));
             treasure=sound.Mark("Reliquary",7,new Vector2(72,14));
             star=sound.Mark("Prisoner's inscription",6,new Vector2(32,-14));
         }
@@ -57,8 +57,8 @@ namespace BloodDeep.Afonso
             if(p.y>=8 && !eliteDown)return "Defeat the Blood Knight";
             if(p.y>=8 && !looted)return "Open the eastern chest";
             if(won)return "Dungeon Depths cleared";
-            if(key)return "Defeat the eastern Warden";
-            if(Solved)return "Take the key to the east";
+            if(key)return "Defeat the Crimson Matron";
+            if(Solved)return brideDown ? "Take the key to the east" : "Defeat the Veiled Bride";
             if(transform.position.y< -8)return hint?"Runes  II   /   I   /   III":"Read the prisoner's note";
             return "Head south to the cells";
         }
@@ -70,9 +70,9 @@ namespace BloodDeep.Afonso
                 for(int i=0;i<3;i++)if(Mathf.Abs(p.x-48-i*4)<1.7f)
                     return "Press rune "+new[]{"I","II","III"}[i]+"   ("+progress+"/3)";
             }
-            if(!key&&!won&&Vector2.Distance(p,new Vector2(72,-14))<2.5f)return "Take the Warden key";
+            if(brideDown&&!key&&!won&&Vector2.Distance(p,new Vector2(72,-14))<2.5f)return "Take the Matron key";
             if(CanLoot&&!looted&&Vector2.Distance(p,new Vector2(72,14))<2.5f)return "Open the reliquary";
-            if(p.x>57&&p.x<61 && Mathf.Abs(p.y)<2&&!key&&!won)return "Check Warden gate";
+            if(p.x>57&&p.x<61 && Mathf.Abs(p.y)<2&&!key&&!won)return "Check Matron gate";
             if(p.x>57&&p.x<61 && Mathf.Abs(p.y+14)<2&&!Solved)return "Check rune lock";
             return null;
         }
@@ -98,11 +98,11 @@ namespace BloodDeep.Afonso
                 grace.Collect();sound.Cue("Brass");
                 hud.Notify("+1 potion and Shattered Grace   /   F to equip in battle");
             }
-            else{key=true;gate.enabled=relic.enabled=false;sound.Cue("Brass");hud.Notify("Warden key acquired. The central east gate opens.");}
+            else{key=true;gate.enabled=relic.enabled=false;sound.Cue("Brass");hud.Notify("Matron key acquired. The central east gate opens.");}
         }
         public void KeyHint(){
-            hud.Notify(won?"The Warden has fallen.":key?"The Warden gate is open. Return to the middle passage.":
-                Solved?"Take the Warden key in the southeast chamber.":"Read the note in the southern cells to open the rune lock.");
+            hud.Notify(won?"The Matron has fallen.":key?"The Matron gate is open. Return to the middle passage.":
+                Solved?"Take the Matron key in the southeast chamber.":"Read the note in the southern cells to open the rune lock.");
         }
         void LateUpdate(){
             shortcut.enabled=!TrialDone;
@@ -134,11 +134,12 @@ namespace BloodDeep.Afonso
             }
             combat.enabled=false;hud.health=combat.Battle.Health;hud.potions=combat.Battle.Potions;
             yield return g.Fall();
+            if(target.y < -8 && target.x > 65)brideDown=true;
             if(target.y>8)eliteDown=true;
             if(target.x>65 && Mathf.Abs(target.y)<5){won=true;key=false;}
             yield return Pan(origin,view,zoom);
             hud.enabled=true;move.enabled=true;fighting=false;
-            hud.Notify(won?"The Warden has fallen. Dungeon Depths cleared.":s.EnemyName+" defeated.");
+            hud.Notify(won?"The Matron has fallen. Dungeon Depths cleared.":s.EnemyName+" defeated.");
         }
         IEnumerator Pan(Vector3 goal,Vector3 cameraGoal,float size){
             var start=transform.position;var from=cam.transform.position;float z=cam.orthographicSize;

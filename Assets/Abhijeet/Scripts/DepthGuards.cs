@@ -4,32 +4,30 @@ namespace Blooddeep.Combat
 {
     public static class DepthGuards
     {
+        public static readonly Vector3 BridePosition = new(72, -14.4f);
+        public static readonly Vector3 MatronPosition = new(74, -.4f);
+
         public static CastleMonster[] Populate(CastleMonster[] guards)
         {
-            // The Warden is the Count's dungeon instance. Keep the shared castle prefab intact.
-            foreach (var guard in guards)
-            {
-                var settings = guard.Settings;
-                if (settings.EnemyName != "Crypt Warden") continue;
-                var attacks = settings.Attacks;
-                settings.Attacks = new[] {
-                    attacks[0],
-                    new AttackPattern { Name = "Cazimir's grip", RequiredTaps = 10,
-                        TravelSeconds = 2.1f, Damage = 28, VaryZone = false },
-                    attacks[1], attacks[2]
-                };
-            }
             int n = guards.Length;
             System.Array.Resize(ref guards, n + 2);
-            guards[n] = Spawn("Veiled Bride", new Vector3(34, -.4f), "xxg_6", 40,
+            guards[n] = Spawn("Veiled Bride", BridePosition, "xxg_6", 80,
                 Arrow("Veil step", .32f, 3, 8),
+                new AttackPattern { Name = "Shattering screech", Screech = true, Damage = 30,
+                    TravelSeconds = 1.4f, VaryZone = false, ZoneCenter = .72f, ZoneWidth = .17f, PerfectWidth = .05f },
                 new AttackPattern { Name = "Thorn lash", TravelSeconds = 1.45f, ZoneWidth = .23f },
                 Arrow("Silk feint", .30f, 3, 9));
-            guards[n+1] = Spawn("Crimson Matron", new Vector3(72, -14.4f), "xxg_8", 60,
-                Arrow("Scarlet rush", .25f, 4, 11), Arrow("Reversal", .24f, 4, 11),
+            guards[n+1] = Spawn("Crimson Matron", MatronPosition, "xxg_8", 80,
+                Arrow("Scarlet rush", .22f, 5, 17),
                 new AttackPattern { Name = "Hemlock tide", Required = Defence.Jump,
-                    TravelSeconds = 1.25f, ZoneWidth = .21f, Damage = 12 },
-                new AttackPattern { Name = "Fang strike", TravelSeconds = 1.2f, ZoneWidth = .2f, Damage = 13 });
+                    TravelSeconds = 1.02f, ZoneWidth = .17f, PerfectWidth = .05f, Damage = 18 },
+                new AttackPattern { Name = "Matron's grip", RequiredTaps = 10,
+                    TravelSeconds = 2.1f, Damage = 28, VaryZone = false },
+                Arrow("Reversal", .20f, 5, 19),
+                new AttackPattern { Name = "Fang strike", TravelSeconds = .96f,
+                    ZoneWidth = .16f, PerfectWidth = .045f, Damage = 20 });
+            guards[n+1].Settings.ReadySeconds = .62f;
+            guards[n+1].Settings.HasThronePhase = true;
             // Use the same unlit sprite material as the placed dungeon guards.
             for (int i = n; i < guards.Length; i++)
                 guards[i].Art.sharedMaterial = guards[0].Art.sharedMaterial;

@@ -11,6 +11,7 @@ namespace Blooddeep.Combat
     {
         public string Name = "Rising punch";
         public BloodSpell Spell;
+        public bool Screech;
         public Defence Required = Defence.Parry;
         public int ArrowCount = 1;
         public int RequiredTaps;
@@ -51,6 +52,7 @@ namespace Blooddeep.Combat
     {
         public string EnemyName = "Werewolf";
         [NonSerialized] public bool Pursuit;
+        [NonSerialized] public bool HasThronePhase;
         public int MaxHealth = 100;
         public int EnemyHealth = 60;
         public int AttackDamage = 20;

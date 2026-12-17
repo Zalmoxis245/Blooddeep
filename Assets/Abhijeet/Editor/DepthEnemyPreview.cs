@@ -36,8 +36,8 @@ namespace Blooddeep.Editor
             try
             {
                 // These two guards only exist after DepthGuards.Populate runs in Play mode.
-                Preview("Veiled Bride", new Vector3(34, -.4f), "xxg_6");
-                Preview("Crimson Matron", new Vector3(72, -14.4f), "xxg_8");
+                Preview("Veiled Bride", DepthGuards.BridePosition, "xxg_6");
+                Preview("Crimson Matron", DepthGuards.MatronPosition, "xxg_8");
                 foreach (var guard in Object.FindObjectsByType<CastleMonster>(FindObjectsSortMode.None))
                     if (guard.gameObject.scene.path == DepthJourney.Path)
                         Label(guard.Settings.EnemyName, guard.transform.position);

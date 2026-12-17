@@ -95,7 +95,8 @@ namespace Blooddeep.Combat
             enemyHealth.SetValueWithoutNotify(battle.EnemyHealth);
             playerHp.text = $"{battle.Health} / {s.MaxHealth}";
             enemyHp.text = $"{battle.EnemyHealth} / {s.EnemyHealth}";
-            enemyName.text = s.EnemyName;
+            enemyName.text = s.HasThronePhase
+                ? (battle.Enraged ? "Crimson Matron  II" : "Crimson Matron  I") : s.EnemyName;
 
             var a = battle.CurrentAttack;
             bool timing = lastPhase == CombatPhase.Defending || lastPhase == CombatPhase.Feedback;
@@ -120,12 +121,17 @@ namespace Blooddeep.Combat
             }
             switch (lastPhase)
             {
+                case CombatPhase.Rising:
+                    message.color = new Color32(255, 99, 92, 255);
+                    message.text = "THE MATRON RISES";
+                    hint.text = "Phase II    /    Enraged";
+                    break;
                 case CombatPhase.Ready:
                 case CombatPhase.Defending:
                     if (grabbed)
                     {
                         message.color = new Color32(255, 189, 93, 255);
-                        message.text = preview ? "CAZIMIR REACHES FOR YOU" : "TAP  [SPACE]  RAPIDLY";
+                        message.text = preview ? "THE MATRON REACHES FOR YOU" : "TAP  [SPACE]  RAPIDLY";
                         hint.text = preview ? "Get ready to break his grip" :
                             $"Break free    {battle.Taps} / {a.RequiredTaps}    before the red bar empties";
                         break;

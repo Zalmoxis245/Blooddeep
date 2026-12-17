@@ -15,6 +15,9 @@ namespace Blooddeep.Combat
         public SpriteRenderer Art { get; private set; }
         private Vector3 homePosition;
         private PriestBloodCast blood;
+        private BrideScreech voice;
+        private Sprite[] rise;
+        private bool standing;
 
         private void Awake()
         {
@@ -44,6 +47,7 @@ namespace Blooddeep.Combat
         {
             bool bride = sheet.name == "xxg_6";
             idle = Clip(sheet, 0, bride ? 0 : 5);
+            if (!bride) rise = Clip(sheet, 8, 13);
             strike = bride ? Clip(sheet, 4, 7) : Clip(sheet, 16, 20);
             death = bride ? Clip(sheet, 20, 26) : Clip(sheet, 44, 54);
             Art.sprite = idle[0];
@@ -72,13 +76,41 @@ namespace Blooddeep.Combat
 
         private void Update()
         {
-            Art.sprite = idle[(int)(Time.time * 6) % idle.Length];
+            Art.sprite = standing ? rise[4 + (int)(Time.time * 2) % 2]
+                : idle[(int)(Time.time * 6) % idle.Length];
         }
 
         public void ShowAttack(CombatSession battle)
         {
             // Follow the same clock as the marker, including the randomly placed target.
             transform.position = homePosition;
+            if (battle.Settings.HasThronePhase)
+            {
+                standing = battle.Enraged;
+                if (!standing)
+                {
+                    if (!blood) blood = gameObject.AddComponent<PriestBloodCast>();
+                    if (battle.Phase == CombatPhase.Rising)
+                    {
+                        float t = battle.RiseProgress;
+                        Art.sprite = rise[Mathf.Min(5, (int)(t * 7))];
+                        Art.color = Color.Lerp(Color.white, new Color(1, .32f, .36f),
+                            Mathf.SmoothStep(0, 1, t * 2));
+                    }
+                    else if (battle.Phase != CombatPhase.PlayerTurn)
+                        Art.color = Color.white;
+                    blood.ShowThrone(battle);
+                    return;
+                }
+                if (battle.Phase != CombatPhase.PlayerTurn)
+                {
+                    float pulse = .56f + .12f * Mathf.Sin(Time.time * 8);
+                    Art.color = new Color(1, pulse, pulse);
+                }
+            }
+            if (battle.CurrentAttack.Screech && !voice)
+                voice = gameObject.AddComponent<BrideScreech>();
+            if (voice && voice.Show(battle, Art, death[0])) return;
             if (battle.CurrentAttack.Spell != BloodSpell.None &&
                 (battle.Phase == CombatPhase.Ready || battle.Phase == CombatPhase.Defending ||
                  battle.Phase == CombatPhase.Feedback))
