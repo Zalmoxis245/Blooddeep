@@ -18,6 +18,7 @@ namespace BloodDeep.Afonso
         int progress;
         ShatteredGrace grace;
         SpikeHall spikes;
+        CrimsonCourt court;
         SpriteRenderer shortcut,treasury;
         bool eliteDown;
         bool TrialDone => spikes && spikes.Cleared && spikes.enabled;
@@ -25,7 +26,7 @@ namespace BloodDeep.Afonso
         bool brideDown,key,looted,hint,won,fighting;
         public bool HasSeal => key;
         bool Solved => progress==3;
-        public bool Allows(Vector2 p) => (TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
+        public bool Allows(Vector2 p) => court?court.Allows(p):(TrialDone || p.y<6 || p.x<39) && (CanLoot || p.y<9 || p.x<60) && (Solved || p.y>-9 || p.x<60) && (key||won||Mathf.Abs(p.y)>5||p.x<60);
         void Awake(){
             hud=GetComponent<ExplorationHUD>();move=GetComponent<BrenusMovement>();
             sound=GetComponent<RouteDetails>();
@@ -35,6 +36,13 @@ namespace BloodDeep.Afonso
             combat=FindFirstObjectByType<CombatManager>();
             combat.Stage.Player=GetComponent<SpriteRenderer>();
             cam=Camera.main;
+            if(DepthJourney.Court){
+                if(GetComponent<DepthJourney>().CarrySword)grace.Collect();
+                guards=FindObjectsByType<CastleMonster>(FindObjectsSortMode.None);
+                court=gameObject.AddComponent<CrimsonCourt>();
+                court.Setup(hud,sound,combat,grace,guards);
+                return;
+            }
             spikes=GetComponent<SpikeHall>();
             shortcut=sound.Mark("Spike seal",7,new Vector2(52,6.5f));
             treasury=sound.Mark("Knight seal",7,new Vector2(60.7f,13.5f));
@@ -51,18 +59,21 @@ namespace BloodDeep.Afonso
             star=sound.Mark("Prisoner's inscription",6,new Vector2(32,-14));
         }
         public string Objective(){
+            if(court)return court.Goal();
+            if(won)return "East to the Crimson Court";
             var p=transform.position;
             if(!TrialDone && p.y>3 && p.x>45)return "West hall, then north";
             if(p.y>=8 && !TrialDone)return "Clear both spike rows";
             if(p.y>=8 && !eliteDown)return "Defeat the Blood Knight";
             if(p.y>=8 && !looted)return "Open the eastern chest";
-            if(won)return "Dungeon Depths cleared";
             if(key)return "Defeat the Crimson Matron";
             if(Solved)return brideDown ? "Take the key to the east" : "Defeat the Veiled Bride";
             if(transform.position.y< -8)return hint?"Runes  II   /   I   /   III":"Read the prisoner's note";
             return "Head south to the cells";
         }
         public string Prompt(){
+            if(court)return court.Prompt();
+            if(won&&Vector2.Distance(transform.position,new Vector2(77,0))<2.4f)return "Enter Crimson Court";
             Vector2 p=transform.position;
             if(!TrialDone && p.y>3 && p.x>49 && p.x<55)return "Check sealed stairs";
             if(Vector2.Distance(p,new Vector2(32,-14))<2.4f)return "Read prisoner's note";
@@ -78,6 +89,8 @@ namespace BloodDeep.Afonso
         }
         public void Use(){
             if(Prompt()==null)return;
+            if(court){court.Use();return;}
+            if(won && transform.position.x>74){GetComponent<DepthJourney>().TravelTo(DepthJourney.CourtPath,grace.Owned);return;}
             Vector2 p=transform.position;
             if(p.y>3 && !TrialDone){hud.Notify("Clear the spike trials north of the western hall.");return;}
             if(p.x<40){
@@ -105,15 +118,14 @@ namespace BloodDeep.Afonso
                 Solved?"Take the Matron key in the southeast chamber.":"Read the note in the southern cells to open the rune lock.");
         }
         void LateUpdate(){
-            shortcut.enabled=!TrialDone;
-            treasury.enabled=!CanLoot;
+            if(!court){shortcut.enabled=!TrialDone;treasury.enabled=!CanLoot;}
             if(fighting||!move.enabled||!hud.enabled)return;
             Vector2 p=transform.position;
             foreach(var g in guards){
                 if(!g || !g.gameObject.activeSelf)continue;
                 var pos=g.transform.position;
-                if(pos.x>65 && (pos.y < -8 ? !Solved : !key))continue;
-                if(pos.y>8 && !TrialDone)continue;
+                if(!court && pos.x>65 && (pos.y < -8 ? !Solved : !key))continue;
+                if(!court && pos.y>8 && !TrialDone)continue;
                 if(Mathf.Abs(p.x-(pos.x-2))<7.9f && Mathf.Abs(p.y-(pos.y+.4f))<5.05f){
                     StartCoroutine(Battle(g));break;
                 }
@@ -126,7 +138,9 @@ namespace BloodDeep.Afonso
             target.x-=3.6f;target.y=Mathf.Round(target.y)-.5f;
             var focus=target+new Vector3(1.8f,0,-10);
             combat.Stage.Player.flipX=false;combat.Stage.Enemy=g.Art;
-            yield return Pan(target,focus,Mathf.Max(2.7f,3.6f/cam.aspect));
+            bool throne=court && target.x>120;
+            if(throne)focus.y=1.55f;
+            yield return Pan(target,focus,Mathf.Max(throne?5.6f:2.7f,3.6f/cam.aspect));
             var s=g.Settings;s.MaxHealth=hud.maxHealth;s.PotionCount=hud.potions;s.HealAmount=hud.healing;
             grace.Begin();combat.BeginBattle(s,hud.health);combat.enabled=true;
             while(combat.Battle.Phase!=CombatPhase.Victory || combat.IsAttacking){
@@ -134,12 +148,16 @@ namespace BloodDeep.Afonso
             }
             combat.enabled=false;hud.health=combat.Battle.Health;hud.potions=combat.Battle.Potions;
             yield return g.Fall();
-            if(target.y < -8 && target.x > 65)brideDown=true;
-            if(target.y>8)eliteDown=true;
-            if(target.x>65 && Mathf.Abs(target.y)<5){won=true;key=false;}
+            if(court) court.Victory(target);
+            else if(target.y < -8 && target.x > 65)brideDown=true;
+            else if(target.y>8)eliteDown=true;
+            else if(target.x>65 && Mathf.Abs(target.y)<5){
+                won=true;key=false;
+                sound.Mark("Court passage",9,new Vector2(77,0));
+            }
             yield return Pan(origin,view,zoom);
             hud.enabled=true;move.enabled=true;fighting=false;
-            hud.Notify(won?"The Matron has fallen. Dungeon Depths cleared.":s.EnemyName+" defeated.");
+            hud.Notify(won?"The Matron has fallen. Use the east passage.":s.EnemyName+" defeated.");
         }
         IEnumerator Pan(Vector3 goal,Vector3 cameraGoal,float size){
             var start=transform.position;var from=cam.transform.position;float z=cam.orthographicSize;

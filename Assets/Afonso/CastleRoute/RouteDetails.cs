@@ -73,7 +73,8 @@ namespace BloodDeep.Afonso
             }
             for(int i=0;i<10;i++)sprites[i]=Sprite.Create(sheet,new Rect(i*64,0,64,64),new Vector2(.5f,.5f),16,0,SpriteMeshType.FullRect);
             if(DepthJourney.Inside){
-                for(int i=0;i<4;i++)for(int row=-1;row<=1;row++){
+                for(int i=0;i<(DepthJourney.Court?7:4);i++)for(int row=-1;row<=1;row++){
+                    if(DepthJourney.Court && (row==1&&i>5||row==-1&&i>3))continue;
                     if(i==0 && row!=0)continue;
                     foreach(float dx in new[]{-6.5f,6.5f})foreach(float dy in new[]{-3.25f,4f})
                         fires.Add(Place("Brazier",0,new Vector2(12+i*20+dx,14*row+dy),-12));
@@ -166,5 +167,6 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
 
 

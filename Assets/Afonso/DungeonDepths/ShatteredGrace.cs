@@ -21,6 +21,8 @@ namespace BloodDeep.Afonso
             art=Resources.Load<Texture2D>("ShatteredGrace");
         }
         void Start(){combat=FindFirstObjectByType<CombatManager>();}
+        public bool Owned=>owned;
+        public bool Armed=>armed;
         public void Collect(){owned=true;}
         public void Begin(){entryOwned=owned;session=null;}
         void Update(){
@@ -187,5 +189,6 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
 
 

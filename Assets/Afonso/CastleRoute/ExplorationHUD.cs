@@ -51,7 +51,7 @@ namespace BloodDeep.Afonso
             journey=gameObject.AddComponent<DepthJourney>();
             room=gameObject.AddComponent<RouteDetails>();
             if(DepthJourney.Inside)depths=gameObject.AddComponent<DepthRooms>();
-            traps=gameObject.AddComponent<SpikeHall>();
+            if(!DepthJourney.Court)traps=gameObject.AddComponent<SpikeHall>();
         }
         void ReadLetter()
         {
@@ -259,6 +259,7 @@ namespace BloodDeep.Afonso
         }
     }
 }
+
 
 
 
