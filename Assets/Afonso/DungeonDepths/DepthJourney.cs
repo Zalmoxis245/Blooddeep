@@ -18,6 +18,9 @@ namespace BloodDeep.Afonso
             public float master,wind,ambience,fire,steps,bell,effects,seconds;
         }
         static Carry pending;
+        // Keep the unmodified arrival data. Direct scene starts use the scene defaults.
+        Carry arrival;
+        public bool BossPractice { get; set; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Clear() => pending=null;
         float opacity;
@@ -28,7 +31,8 @@ namespace BloodDeep.Afonso
             hud=GetComponent<ExplorationHUD>();
             move=GetComponent<BrenusMovement>();
             if(!Inside || pending==null)return;
-            var a=pending; Garlic=a.garlic;Ash=a.ash;CarrySword=a.sword; HasBloodAmulet=a.amulet; pending=null;
+            arrival=pending;
+            var a=arrival; Garlic=a.garlic;Ash=a.ash;CarrySword=a.sword; HasBloodAmulet=a.amulet; pending=null;
             hud.health=a.hp;hud.maxHealth=a.max;hud.potions=a.pots;hud.healing=a.heal;
             hud.hasLetter=a.letter;hud.hasKey=a.key;hud.unlocked=a.used;
             hud.masterVolume=a.master;hud.wind=a.wind;hud.ambience=a.ambience;
@@ -44,6 +48,22 @@ namespace BloodDeep.Afonso
                 hud.Notify(Court?"Crimson Court   /   Break the two seals":"Dungeon Depths    /    Enter the great hall");
                 StartCoroutine(Fade(0));
             }
+        }
+        void LateUpdate(){
+            if(hud.enabled && hud.health<=0)RestartLevel();
+        }
+        internal void RestartLevel(){
+            if(loading || BossPractice)return;
+            loading=true;
+            move.enabled=false;
+            hud.enabled=false;
+            StartCoroutine(ReturnToEntrance());
+        }
+        IEnumerator ReturnToEntrance(){
+            yield return new WaitForSecondsRealtime(.85f);
+            yield return Fade(1);
+            pending=arrival;
+            yield return SceneManager.LoadSceneAsync(gameObject.scene.path,LoadSceneMode.Single);
         }
         public void Descend(){
             if(loading || Inside || !hud.enabled || !move.enabled)return;

@@ -49,6 +49,7 @@ namespace Blooddeep.Editor
             var boss = System.Array.Find(guards, g => g.Settings.HybridStart > 0);
             if (!rooms || !boss) { Debug.LogError("Could not locate the final encounter."); return; }
             foreach (var guard in guards) guard.gameObject.SetActive(guard == boss);
+            rooms.GetComponent<DepthJourney>().BossPractice = true;
             rooms.GetComponent<DepthSupplies>().garlic = 5;
             rooms.transform.position = boss.transform.position + Vector3.left * 3.6f;
             // Let the normal proximity trigger start the encounter.

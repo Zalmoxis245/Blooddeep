@@ -30,6 +30,7 @@ namespace Blooddeep.Combat
         private int? initialHealth;
         private PlayerCombatMotion motion;
         private CombatAudio sounds;
+        private BloodDeep.Afonso.DepthJourney level;
 
         private void Awake()
         {
@@ -82,6 +83,8 @@ namespace Blooddeep.Combat
         public void BeginBattle(CombatSettings encounter, int? startingHealth = null)
         {
             Battle = new CombatSession(encounter, startingHealth);
+            level = stage.Player ? stage.Player.GetComponent<BloodDeep.Afonso.DepthJourney>() : null;
+            if (level && (level.BossPractice || encounter.Pursuit)) level = null;
             motion?.Reset();
             settings = encounter;
             Battle.SweepStarted += attack => SweepStarted?.Invoke(attack);
@@ -121,6 +124,11 @@ namespace Blooddeep.Combat
             double now = InputState.currentTime;
             double previous = lastUpdate;
             lastUpdate = now;
+            if (level && Battle.Phase == CombatPhase.Defeat)
+            {
+                level.RestartLevel();
+                return;
+            }
             if (!focused || Time.timeScale <= 0 || Battle == null)
             {
                 pendingKey = null;
@@ -208,7 +216,7 @@ namespace Blooddeep.Combat
                     notice = null;
             }
 
-            hud.Render(Battle, potionSelected, notice, allowRematch, IsAttacking);
+            hud.Render(Battle, potionSelected, notice, allowRematch && !level, IsAttacking);
             if (Battle.Finished && !IsAttacking)
                 BattleEnded?.Invoke(Battle);
         }
