@@ -14,6 +14,12 @@ public class NewMonoBehaviourScript : MonoBehaviour
     {
         SceneManager.LoadScene(1);
     }
+
+    public void Playlvlagain()
+    {
+        SceneManager.LoadScene(datamanaged.Instance.TransportValue);
+    }
+
     public void Quitgame()
     {
         Application.Quit();
