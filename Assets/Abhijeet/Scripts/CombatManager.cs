@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
 
 namespace Blooddeep.Combat
 {
@@ -126,7 +127,7 @@ namespace Blooddeep.Combat
             lastUpdate = now;
             if (level && Battle.Phase == CombatPhase.Defeat)
             {
-                level.RestartLevel();
+                SceneManager.LoadScene(5);
                 return;
             }
             if (!focused || Time.timeScale <= 0 || Battle == null)

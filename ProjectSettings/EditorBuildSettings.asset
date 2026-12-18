@@ -20,6 +20,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Afonso/CrimsonCourt/CrimsonCourt.unity
     guid: b842ace99959469995a2bf10b155bb03
+  - enabled: 1
+    path: Assets/Lucas/gameover.unity
+    guid: a9217388b4a8d734bbd74af002287f7c
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
