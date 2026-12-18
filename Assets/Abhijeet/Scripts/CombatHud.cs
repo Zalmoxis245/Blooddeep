@@ -29,6 +29,7 @@ namespace Blooddeep.Combat
         [SerializeField] private Text potion = null;
 
         private CombatSession lastBattle;
+        private AttackPattern lastAttack;
         private CombatPhase lastPhase;
         private bool lastSelection;
         private bool lastAttacking;
@@ -39,6 +40,8 @@ namespace Blooddeep.Combat
         private int lastTaps;
         private int lastNote;
         private bool lastFeint;
+        private BloodRitual ritual;
+        public bool InSeal(Vector2 point, int index) => ritual && ritual.Contains(point, index);
         private RectTransform timingPanel;
         private int timingIndex;
         private Vector2 timingPosition, timingSize;
@@ -76,6 +79,9 @@ namespace Blooddeep.Combat
             bool attacking = false)
         {
             action.SetValueWithoutNotify((float)battle.Charge);
+            bool finale = battle.Form == 3;
+            if (finale && !ritual) ritual = BloodRitual.Create(transform, message.font);
+            if (ritual) ritual.Display(battle, finale && battle.Phase == CombatPhase.Defending);
             bool wheel = battle.CurrentAttack.WheelParry;
             SetWheelLayout(wheel);
             parry.SetValueWithoutNotify((float)(wheel ? battle.WheelPosition : battle.Marker));
@@ -125,7 +131,7 @@ namespace Blooddeep.Combat
             if (stepping) lanes ??= new LaneHud(parry.transform.parent, message.font);
             lanes?.Render(battle, stepping);
 
-            if (lastTaps == battle.Taps && battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection &&
+            if (lastAttack == battle.CurrentAttack && lastTaps == battle.Taps && battle == lastBattle && battle.Phase == lastPhase && potionSelected == lastSelection &&
                 attacking == lastAttacking && lastNote == battle.Note && lastFeint == battle.Feinted)
                 return;
 
@@ -133,23 +139,28 @@ namespace Blooddeep.Combat
             lastNote = battle.Note;
             lastFeint = battle.Feinted;
             lastBattle = battle;
+            lastAttack = battle.CurrentAttack;
             lastPhase = battle.Phase;
             lastSelection = potionSelected;
             lastAttacking = attacking;
             var s = battle.Settings;
             playerHealth.maxValue = s.MaxHealth;
-            enemyHealth.maxValue = s.EnemyHealth;
+            enemyHealth.maxValue = battle.FormMax;
             playerHealth.SetValueWithoutNotify(battle.Health);
             enemyHealth.SetValueWithoutNotify(battle.EnemyHealth);
             playerHp.text = $"{battle.Health} / {s.MaxHealth}";
-            enemyHp.text = $"{battle.EnemyHealth} / {s.EnemyHealth}";
+            enemyHp.text = $"{battle.EnemyHealth} / {battle.FormMax}";
             enemyName.text = s.HasThronePhase
                 ? (battle.Enraged ? "Crimson Matron  II" : "Crimson Matron  I") : s.EnemyName;
+            if (battle.Form > 0) enemyName.text = battle.Form switch
+            {
+                1 => "Lord of Ash  I", 2 => "Bloodrage  II", _ => "Crimson Beast  III"
+            };
 
             var a = battle.CurrentAttack;
             bool timing = lastPhase == CombatPhase.Defending || lastPhase == CombatPhase.Feedback;
             bool preview = lastPhase == CombatPhase.Ready && !attacking;
-            parry.gameObject.SetActive(!stepping && !grabbed && !directional && (timing || preview));
+            parry.gameObject.SetActive(!finale && !stepping && !grabbed && !directional && (timing || preview));
             parry.handleRect.gameObject.SetActive(timing || (preview && wheel));
             choices.SetActive(lastPhase == CombatPhase.PlayerTurn && !attacking);
             if (timing || preview)
@@ -169,6 +180,15 @@ namespace Blooddeep.Combat
                 return;
             }
             message.color = Color.white;
+            if (finale && !battle.Finished)
+            {
+                bool ending = lastPhase == CombatPhase.Finisher;
+                message.text = ending ? "FINAL STRIKE" : preview ? "HEART OF THE ABYSS" :
+                    $"Blood seals    {battle.SealsBroken} / {CombatSession.Beats}";
+                hint.text = ending ? "The Count is exposed" :
+                    $"Left click as rings meet    /    Miss costs {CombatSession.MissCost} HP";
+                return;
+            }
             if (attacking)
             {
                 message.text = "Attack";
@@ -179,6 +199,13 @@ namespace Blooddeep.Combat
             {
                 case CombatPhase.Rising:
                     message.color = new Color32(255, 99, 92, 255);
+                    if (battle.Form > 0)
+                    {
+                        message.text = battle.Form == 1 ? "BLOODRAGE" : "THE CRIMSON BEAST";
+                        hint.text = battle.Form == 1 ? "Phase II    /    The Count transforms" :
+                            "Phase III    /    Click the numbered seals in time";
+                        break;
+                    }
                     message.text = "THE MATRON RISES";
                     hint.text = "Phase II    /    Enraged";
                     break;
@@ -195,6 +222,12 @@ namespace Blooddeep.Combat
                     if (grabbed)
                     {
                         message.color = new Color32(255, 189, 93, 255);
+                        if (battle.Form == 2)
+                        {
+                            message.text = preview ? "BLOOD SPEAR PIN" : $"TAP SPACE    {battle.Taps} / {a.RequiredTaps}";
+                            hint.text = "Break free before he drains your blood";
+                            break;
+                        }
                         message.text = preview ? (battle.Enraged ? "BLOOD TITHE" : "THE MATRON REACHES FOR YOU") : "TAP  [SPACE]  RAPIDLY";
                         hint.text = preview ? (battle.Enraged ? "Break free or she heals up to 10 HP" : "Get ready to break her grip") :
                             $"Break free    {battle.Taps} / {a.RequiredTaps}    before the red bar empties";

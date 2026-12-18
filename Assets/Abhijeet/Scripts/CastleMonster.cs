@@ -19,6 +19,14 @@ namespace Blooddeep.Combat
         private BrideScreech voice;
         private KnightGrace grace;
         internal BloodArchmage Archmage;
+        CountForms count;
+
+        internal void LoadFinalCount(SpriteRenderer hero)
+        {
+            CombatSession.ConfigureCount(settings);
+            count = gameObject.AddComponent<CountForms>();
+            count.Setup(hero, Art);
+        }
         private Sprite[] rise;
         private bool standing;
 
@@ -58,14 +66,14 @@ namespace Blooddeep.Combat
                 new AttackPattern { Name = "Bloodstorm", Technique = GeneralMove.Bloodstorm,
                     Damage = 9, TravelSeconds = .72f, ZoneWidth = .17f, PerfectWidth = .05f },
                 new AttackPattern { Name = "False Execution", Technique = GeneralMove.FalseExecution,
-                    Damage = 22, TravelSeconds = 1.42f, ZoneWidth = .16f, PerfectWidth = .05f },
+                    Damage = 22, TravelSeconds = 1.42f, ZoneWidth = .16f, PerfectWidth = .05f, VaryZone = false },
                 new AttackPattern { Name = "General's Decree", Technique = GeneralMove.Decree,
                     Damage = 8, TravelSeconds = .82f, ZoneWidth = .16f, PerfectWidth = .05f }
             });
             settings.Attacks = moves.ToArray();
             foreach (var move in settings.Attacks)
             {
-                move.WheelParry = true;
+                move.WheelParry = move.WheelHits > 1;
                 move.Required = Defence.Parry;
                 move.BloodMagic = true;
             }
@@ -156,6 +164,7 @@ namespace Blooddeep.Combat
         {
             // Follow the same clock as the marker, including the randomly placed target.
             transform.position = homePosition;
+            if (count && count.Show(battle,homePosition)) return;
             if (Archmage)
             {
                 Archmage.Show(battle, Art, strike);
@@ -301,6 +310,12 @@ namespace Blooddeep.Combat
             if (Archmage) Archmage.enabled = false;
             enabled = false;
             transform.position = homePosition;
+            if (count)
+            {
+                yield return count.Collapse();
+                gameObject.SetActive(false);
+                yield break;
+            }
             foreach (var frame in death)
             {
                 Art.sprite = frame;

@@ -96,7 +96,7 @@ namespace Blooddeep.Combat
 
         private void RecordPress(InputAction.CallbackContext context)
         {
-            if (!focused || Time.timeScale <= 0 || Battle?.Phase != CombatPhase.Defending ||
+            if (!focused || Time.timeScale <= 0 || Battle?.Phase != CombatPhase.Defending || Battle.Form == 3 ||
                 Battle.CurrentAttack.Grab || Battle.CurrentAttack.WheelParry || pendingKey.HasValue || !context.ReadValueAsButton())
                 return;
 
@@ -141,6 +141,11 @@ namespace Blooddeep.Combat
                 if (allowRematch && !Battle.Settings.Pursuit && keys != null && keys.rKey.wasPressedThisFrame)
                     BeginBattle(settings, initialHealth);
                 return;
+            }
+            else if (Battle.Phase == CombatPhase.Finisher)
+            {
+                if (PrepareMotion()) motion.Begin(stage);
+                else DealDamage();
             }
             else if (Battle.Phase == CombatPhase.PlayerTurn)
             {
@@ -190,6 +195,10 @@ namespace Blooddeep.Combat
                 }
                 int previousHit = Battle.Note;
                 Battle.Advance(seconds * Time.timeScale);
+                if (Battle.Form == 3 && Battle.Phase == CombatPhase.Defending &&
+                    Mouse.current is Mouse mouse && mouse.leftButton.wasPressedThisFrame &&
+                    Battle.StrikeSeal(hud.InSeal(mouse.position.ReadValue(), Battle.Note)))
+                    sounds?.React(Defence.Parry, DefenceResult.Perfect);
                 if (wheel && (Battle.Note != previousHit || Battle.Phase == CombatPhase.Feedback || Battle.Phase == CombatPhase.Defeat))
                 {
                     sounds?.React(Defence.Parry, Battle.Result);

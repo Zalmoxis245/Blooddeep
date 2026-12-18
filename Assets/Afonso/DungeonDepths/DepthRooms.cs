@@ -187,9 +187,7 @@ namespace BloodDeep.Afonso
             target.x-=3.6f;target.y=Mathf.Round(target.y)-.5f;
             var focus=target+new Vector3(1.8f,0,-10);
             combat.Stage.Player.flipX=false;combat.Stage.Enemy=g.Art;
-            bool throne=court && target.x>120;
-            if(throne)focus.y=1.55f;
-            yield return Pan(target,focus,Mathf.Max(throne?5.6f:2.7f,3.6f/cam.aspect));
+            yield return Pan(target,focus,Mathf.Max(2.7f,3.6f/cam.aspect));
             var s=g.Settings;s.MaxHealth=hud.maxHealth;s.PotionCount=hud.potions;s.HealAmount=hud.healing;
             s.HasBloodAmulet=HasBloodAmulet;
             grace.Begin();combat.BeginBattle(s,hud.health);combat.enabled=true;

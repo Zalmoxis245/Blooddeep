@@ -38,7 +38,10 @@ namespace Blooddeep.Combat
         public float ZoneCenter = 0.64f;
         public float ZoneWidth = 0.30f;
         public float PerfectWidth = 0.09f;
-        public double ImpactSeconds => WheelParry ? TravelSeconds : (double)TravelSeconds * ZoneCenter;
+        public bool TimedFeint => Technique == GeneralMove.FalseExecution && !WheelParry;
+        public const float FeintImpact = .78f;
+        public double ImpactSeconds => WheelParry ? TravelSeconds :
+            (double)TravelSeconds * (TimedFeint ? FeintImpact : ZoneCenter);
 
         internal AttackPattern Copy()
         {
@@ -66,6 +69,7 @@ namespace Blooddeep.Combat
         public string EnemyName = "Werewolf";
         [NonSerialized] public bool Pursuit;
         [NonSerialized] public bool HasThronePhase;
+        [NonSerialized] public int HybridStart;
         [NonSerialized] public bool HasBloodAmulet;
         public int MaxHealth = 100;
         public int EnemyHealth = 60;

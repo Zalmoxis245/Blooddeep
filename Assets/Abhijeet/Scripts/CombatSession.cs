@@ -2,9 +2,9 @@ using System;
 
 namespace Blooddeep.Combat
 {
-    public enum CombatPhase { Ready, Defending, Feedback, PlayerTurn, Victory, Defeat, Rising }
+    public enum CombatPhase { Ready, Defending, Feedback, PlayerTurn, Victory, Defeat, Rising, Finisher }
 
-    public sealed class CombatSession
+    public sealed partial class CombatSession
     {
         public CombatSettings Settings { get; }
         public CombatPhase Phase { get; private set; } = CombatPhase.Ready;
@@ -57,6 +57,7 @@ namespace Blooddeep.Combat
         public CombatSession(CombatSettings settings, int? startingHealth = null)
         {
             Settings = settings?.Snapshot() ?? throw new ArgumentNullException(nameof(settings));
+            if (Settings.HybridStart > 0) Form = 1;
             // Apply once to this battle's copy, before phase two and Court wards take snapshots.
             if (Settings.HasBloodAmulet)
                 foreach (var move in Settings.Attacks)
@@ -89,17 +90,25 @@ namespace Blooddeep.Combat
         // Draw each third once per set. Only the encounter's copy is modified.
         private void PrepareZone()
         {
+            if (Form > 0) Note = 0;
             Taps = 0;
             var attack = CurrentAttack;
+            Feinted = false;
+            if (attack.TimedFeint)
+            {
+                // Move the decoy before the travelling E marker can reach it.
+                attack.ZoneCenter = .42f;
+                return;
+            }
             if (attack.WheelParry)
             {
                 Note = Parries = 0;
-                Feinted = false;
                 WheelPosition = .5;
                 // Start outside the guard zone, two to five wheel clicks away.
                 float distance = random.Next(2, attack.Technique == GeneralMove.FalseExecution ? 4 : 6)
                     * .08f + (float)random.NextDouble() * .06f - .03f;
-                attack.ZoneCenter = .5f + (random.Next(2) == 0 ? distance : -distance);
+                attack.ZoneCenter = Math.Clamp(.5f + (random.Next(2) == 0 ? distance : -distance),
+                    attack.ZoneWidth*.5f,1-attack.ZoneWidth*.5f);
                 return;
             }
             if (attack.UsesLanes)
@@ -151,6 +160,12 @@ namespace Blooddeep.Combat
             // Split frames at phase boundaries. Player turns pause the battle.
             while (seconds > 0 && !Finished && Phase != CombatPhase.PlayerTurn)
             {
+                if (Phase == CombatPhase.Finisher) return;
+                if (Form == 3 && Phase == CombatPhase.Defending)
+                {
+                    AdvanceFinale(seconds);
+                    return;
+                }
                 double end;
                 if (Phase == CombatPhase.Rising)
                     end = RiseSeconds;
@@ -169,9 +184,11 @@ namespace Blooddeep.Combat
                 if (Phase == CombatPhase.Defending)
                 {
                     Marker = elapsed / CurrentAttack.TravelSeconds;
-                    if (CurrentAttack.Technique == GeneralMove.FalseExecution && !Feinted && Marker >= .45)
+                    if (CurrentAttack.Technique == GeneralMove.FalseExecution && !Feinted &&
+                        Marker >= (CurrentAttack.TimedFeint ? .23 : .45))
                     {
-                        CurrentAttack.ZoneCenter = 1 - CurrentAttack.ZoneCenter;
+                        CurrentAttack.ZoneCenter = CurrentAttack.TimedFeint
+                            ? AttackPattern.FeintImpact : 1 - CurrentAttack.ZoneCenter;
                         Feinted = true;
                     }
                 }
@@ -220,6 +237,11 @@ namespace Blooddeep.Combat
                 elapsed = 0;
                 if (Phase == CombatPhase.Rising)
                 {
+                    if (Form > 0)
+                    {
+                        TransformCount();
+                        continue;
+                    }
                     Enraged = true;
                     EnemyHealth = Settings.EnemyHealth;
                     Settings.Attacks = enraged.Attacks;
@@ -233,6 +255,8 @@ namespace Blooddeep.Combat
                 {
                     usedScreech |= CurrentAttack.Screech;
                     attackIndex = (attackIndex + 1) % Settings.Attacks.Length;
+                    if (Form == 1 && attackIndex == Settings.HybridStart) attackIndex = 0;
+                    if (Form == 2 && attackIndex == Settings.Attacks.Length-1) attackIndex = Settings.HybridStart;
                     if (usedScreech && CurrentAttack.Screech)
                         attackIndex = (attackIndex + 1) % Settings.Attacks.Length;
                     PrepareZone();
@@ -263,7 +287,7 @@ namespace Blooddeep.Combat
 
         public void React(Defence input)
         {
-            if (Phase != CombatPhase.Defending || CurrentAttack.Grab || CurrentAttack.WheelParry)
+            if (Form == 3 || Phase != CombatPhase.Defending || CurrentAttack.Grab || CurrentAttack.WheelParry)
                 return;
             if (CurrentAttack.UsesLanes)
             {
@@ -303,7 +327,7 @@ namespace Blooddeep.Combat
             ChargeGained = 0;
             if (result == DefenceResult.Miss)
             {
-                EnemyHealth = Math.Min(Settings.EnemyHealth, EnemyHealth + Math.Min(Health, CurrentAttack.Drain));
+                EnemyHealth = Math.Min(FormMax, EnemyHealth + Math.Min(Health, CurrentAttack.Drain));
                 Health = Math.Max(0, Health - CurrentAttack.Damage);
             }
             else
@@ -320,6 +344,12 @@ namespace Blooddeep.Combat
 
         public bool Attack()
         {
+            if (Phase == CombatPhase.Finisher)
+            {
+                EnemyHealth = 0;
+                Phase = CombatPhase.Victory;
+                return true;
+            }
             if (Phase != CombatPhase.PlayerTurn)
                 return false;
             EnemyHealth = Math.Max(0, EnemyHealth - Settings.AttackDamage);
@@ -341,7 +371,7 @@ namespace Blooddeep.Combat
         {
             Charge = 0;
             ChargeGained = 0;
-            if (EnemyHealth == 0 && enraged != null && !Enraged)
+            if (EnemyHealth == 0 && ((enraged != null && !Enraged) || Form == 1 || Form == 2))
             {
                 elapsed = 0;
                 Phase = CombatPhase.Rising;
