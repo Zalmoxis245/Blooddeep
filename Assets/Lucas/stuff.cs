@@ -10,6 +10,10 @@ public class NewMonoBehaviourScript : MonoBehaviour
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
     }
+    public void Playagain()
+    {
+        SceneManager.LoadScene(1);
+    }
     public void Quitgame()
     {
         Application.Quit();
