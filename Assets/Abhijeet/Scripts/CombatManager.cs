@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using static UnityEngine.Rendering.VolumeComponent;
 
 namespace Blooddeep.Combat
 {
@@ -15,6 +16,7 @@ namespace Blooddeep.Combat
 
         public CombatSession Battle { get; private set; }
         public float StrikeSpeed {get;set;} = 1f; public bool IsAttacking => motion != null && motion.Attacking;
+        public int currentSceneIndex;
         public event Action<CombatSession> BattleEnded;
         public event Action<AttackPattern> SweepStarted;
 
@@ -127,6 +129,8 @@ namespace Blooddeep.Combat
             lastUpdate = now;
             if (level && Battle.Phase == CombatPhase.Defeat)
             {
+                currentSceneIndex = SceneManager.GetActiveScene().buildIndex;
+                datamanaged.Instance.TransportValue = currentSceneIndex;
                 SceneManager.LoadScene(5);
                 return;
             }
