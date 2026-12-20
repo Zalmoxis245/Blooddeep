@@ -41,6 +41,7 @@ namespace BloodDeep.Afonso
         SpriteRenderer Place(string title,int index,Vector2 at,int order)
         {
             var art=new GameObject(title).AddComponent<SpriteRenderer>();
+            if(order == -12) art.gameObject.AddComponent<CheckIfBehindPlayer>();
             art.transform.SetParent(root,false);
             art.transform.position=at;
             art.sortingOrder=order;
