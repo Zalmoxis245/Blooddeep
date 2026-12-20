@@ -354,6 +354,7 @@ MonoBehaviour:
   investigation: {fileID: 32900000, guid: 6c450a6c2d44a694a86c6fee00d1c885, type: 3}
   tailor: {fileID: 32900000, guid: 087a4d8bdc5ae224481374ffea094f65, type: 3}
   blacksmith: {fileID: 32900000, guid: bd36e75fd4dc11c4cbb0f85c604d233e, type: 3}
+  castle: {fileID: 32900000, guid: c47250646b048434e857824bc9797b35, type: 3}
   screen: {fileID: 1902849143}
   visitTailor: {fileID: 1631459751}
   visitBlacksmith: {fileID: 421604492}

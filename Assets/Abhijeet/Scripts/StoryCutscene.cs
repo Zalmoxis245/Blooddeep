@@ -14,11 +14,11 @@ namespace Blooddeep
         public const string ScenePath = "Assets/Abhijeet/StoryCutscene.unity";
         public const string CastlePath = "Assets/Afonso/CastleRoute/CastleRoute.unity";
 
-        [SerializeField] VideoClip prelude, investigation, tailor, blacksmith;
+        [SerializeField] VideoClip prelude, investigation, tailor, blacksmith, castle;
         [SerializeField] RawImage screen;
         [SerializeField] Button visitTailor, visitBlacksmith;
 
-        enum Step { Prelude, Investigation, Choice, Visit, Leaving }
+        enum Step { Prelude, Investigation, Choice, Visit, Castle, Leaving }
         Step step;
         VideoPlayer player;
         RenderTexture picture;
@@ -106,6 +106,9 @@ namespace Blooddeep
                     EventSystem.current.SetSelectedGameObject(visitTailor.gameObject);
                     break;
                 case Step.Visit:
+                    PlayClip(Step.Castle, castle);
+                    break;
+                case Step.Castle:
                     step = Step.Leaving;
                     source.Stop();
                     SceneManager.LoadSceneAsync(CastlePath);

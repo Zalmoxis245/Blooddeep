@@ -20,6 +20,11 @@ public class NewMonoBehaviourScript : MonoBehaviour
         SceneManager.LoadScene(datamanaged.Instance.TransportValue);
     }
 
+    public void LoadSavedLevel()
+    {
+        SceneManager.LoadScene(PlayerPrefs.GetInt("SavedScene"));
+    }
+
     public void Quitgame()
     {
         Application.Quit();
